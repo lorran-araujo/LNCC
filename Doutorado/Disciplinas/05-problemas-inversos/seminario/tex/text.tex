@@ -1,0 +1,2116 @@
+% ============================================================
+% 1. MOTIVAÇÃO E CONCEITOS INICIAIS
+% ============================================================
+
+\section{Motivação}
+
+\begin{frame}{Duas decisões no mercado imobiliário}
+
+  Uma imobiliária quer usar seu histórico de vendas para tomar
+  duas decisões.
+
+  \begin{block}{Avaliar um imóvel}
+    Um proprietário quer anunciar um apartamento de 75\,m\(^2\)
+    com dois quartos. Que preço de venda seria razoável?
+  \end{block}
+
+  \begin{block}{Acompanhar o mercado}
+    A equipe acompanha o preço mediano das vendas na cidade
+    mês a mês. Que valor pode esperar para o próximo mês?
+  \end{block}
+
+\end{frame}
+
+
+\begin{frame}{Estimar o preço de um imóvel}
+
+  A imobiliária organiza as vendas anteriores em uma tabela.
+  Cada linha representa um imóvel, e as colunas registram
+  suas características e o preço de venda.
+
+  \begin{center}
+    \begin{tabular}{lrrr}
+      \toprule
+      Imóvel & Área (\(\mathrm{m}^2\)) & Quartos & Preço (mil R\$) \\
+      \midrule
+      A & 45 & 1 & 280 \\
+      B & 65 & 2 & 410 \\
+      C & 90 & 3 & 590 \\
+      \midrule
+      \textbf{Novo imóvel} & \textbf{75} & \textbf{2} & \textbf{?} \\
+      \bottomrule
+    \end{tabular}
+
+    \small Valores fictícios para ilustrar a tarefa.
+  \end{center}
+
+  \begin{block}{Tarefa de regressão tabular}
+    O modelo usa a área e o número de quartos como entradas.
+    Os preços conhecidos servem de exemplo para estimar a
+    variável-alvo, que é o preço de venda do novo imóvel.
+  \end{block}
+
+\end{frame}
+
+
+\begin{frame}{Prever o preço mediano do próximo mês}
+
+  \begin{block}{Tarefa de previsão temporal}
+    A equipe resume as vendas em uma série temporal com um preço
+    mediano por mês. A ordem das observações importa: usamos os
+    meses já observados para prever o seguinte.
+    \[
+      \underbrace{390,\quad 405,\quad 398,\quad 412}
+        _{\text{jan.\ a abr.\ (mil R\$)}}
+      \quad\longrightarrow\quad
+      \underbrace{?}_{\text{maio}}
+    \]
+  \end{block}
+
+  \small Valores fictícios para ilustrar a tarefa.
+
+\end{frame}
+
+
+\begin{frame}{E quando chega um novo conjunto de dados?}
+
+  Imagine repetir essas tarefas em outra cidade, com um novo
+  histórico de vendas.
+
+  \begin{itemize}
+    \item Na regressão tabular, podem mudar as características
+          disponíveis e sua relação com o preço.
+    \item Na previsão temporal, podem mudar a tendência e
+          o padrão sazonal dos preços.
+  \end{itemize}
+
+  Em geral, selecionar e ajustar um modelo para o novo conjunto
+  exige dados, tempo e escolhas de modelagem.
+
+  \begin{block}{Pergunta central}
+    Podemos reutilizar um modelo pré-treinado em novas tarefas
+    com tabelas ou em novas séries temporais?
+  \end{block}
+
+\end{frame}
+
+\section{Fundamentação teórica}
+
+
+\begin{frame}{Exemplo De Atenção Em Texto}
+    Considere a frase: \textit{``I swam across the river to get to the other bank.''}
+
+    \vspace{0.3em}
+    Queremos entender a semântica da palavra \textbf{bank}. Nesse contexto, ela significa margem do rio, não banco financeiro.
+    \begin{enumerate}
+        \item A frase é separada em unidades chamadas \textbf{tokens}: $t_1, t_2, \ldots, t_n$.
+        \item Cada token é representado por um vetor numérico: $\mathbf{v}_1, \mathbf{v}_2, \ldots, \mathbf{v}_n \in \mathbb{R}^d$.
+        \item O mecanismo de atenção calcula pesos $w_{i1}, w_{i2}, \ldots, w_{in}$, indicando a relevância de cada token para interpretar o token $i$.
+        \item A saída é uma nova representação contextual: $\mathbf{y}_1, \mathbf{y}_2, \ldots, \mathbf{y}_n$.
+    \end{enumerate}
+    \[
+        \mathbf{y}_i = \sum_{j=1}^{n} w_{ij}\mathbf{v}_j
+    \]
+    \vspace{0.3em}
+    Palavras como \textit{river}, \textit{swam} e \textit{across} devem receber maior peso para definir o significado de \textit{bank}.
+\end{frame}
+
+
+\begin{frame}{Como Inserir Aprendizagem No Cálculo Dos Pesos?}
+    No Transformer, os vetores usados na atenção não são fixos: eles são aprendidos por projeções treináveis.
+    \[
+        Q = XM_Q, \quad K = XM_K, \quad V = XM_V
+    \]
+    \begin{itemize}
+        \item $Q$ e $K$ definem \textbf{quais tokens devem se relacionar}.
+        \item $V$ contém a \textbf{informação que será combinada} após calcular a relevância.
+    \end{itemize}
+
+    Primeiro calculamos a matriz de pesos de atenção:
+    \[
+        W = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)
+    \]
+    Depois usamos esses pesos para combinar os valores:
+    \[
+        Y = WV
+        \quad \Rightarrow \quad
+        \mathbf{y}_i = \sum_{j=1}^{n} A_{ij}\mathbf{v}_j
+    \]
+
+    Assim, $A_{ij}$ indica quanto o token $j$ contribui para a representação final do token $i$.
+\end{frame}
+
+
+% \begin{frame}{O Que É Um Transformer?}
+%     Um \textbf{Transformer} é uma arquitetura neural que usa atenção como mecanismo principal para construir representações contextuais.
+%     \begin{itemize}
+%         \item A atenção transforma cada token em um vetor mais rico, levando em conta os outros tokens.
+%         \item O Transformer empilha vários blocos de atenção, refinando essas representações camada por camada.
+%         \item Cada bloco combina \textbf{Self-Attention}, normalização, conexões residuais e redes \textit{feed-forward}.
+%         \item Assim, o modelo aprende não apenas relações diretas entre tokens, mas composições cada vez mais abstratas.
+%     \end{itemize}
+%     \vspace{0.4em}
+%     \textbf{Ideia central:} atenção diz como os elementos interagem; o Transformer organiza essas interações em uma rede profunda treinável.
+% \end{frame}
+
+\begin{frame}{O que é uma rede Transformer}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \centering
+      % Figura 1 de Vaswani et al.
+      \IfFileExists{imgs/transformer.png}{%
+        \includegraphics[width=\linewidth,height=0.78\textheight,
+                         keepaspectratio]{imgs/transformer.png}%
+      }{%
+        \fbox{\parbox[c][0.58\textheight][c]{0.87\linewidth}{%
+          \centering Figura 1\\[0.5ex]
+          \textit{Attention Is All You Need}}}%
+      }
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \begin{enumerate}
+        \item O \textbf{codificador} lê a frase de origem inteira
+              e produz uma representação para cada posição.
+        \item O \textbf{decodificador} usa autoatenção mascarada
+              para consultar apenas os tokens da tradução
+              disponíveis até aquele passo.
+        \item Com \textbf{atenção cruzada}, o decodificador
+              consulta as representações da frase de origem.
+        \item A saída é uma distribuição sobre o vocabulário.
+              Na inferência, o token escolhido volta à entrada
+              do decodificador para gerar o seguinte.
+      \end{enumerate}
+
+      \small
+      \emph{O apartamento é} \(\longrightarrow\)
+      \emph{pequeno} \quad (exemplo)
+    \end{column}
+  \end{columns}
+
+  \vspace{0.2cm}
+
+  \framecite{vaswani2017}
+
+\end{frame}
+
+\begin{frame}{O que são modelos fundacionais?}
+
+  \begin{itemize}
+    \item São modelos pré-treinados em uma grande variedade de
+          dados ou tarefas.
+
+    \item O objetivo é aprender padrões que possam ser
+          aproveitados em novos problemas.
+
+    \item A aplicação a uma nova tarefa pode ocorrer:
+          \begin{itemize}
+            \item sem atualização dos parâmetros;
+            \item com exemplos fornecidos como contexto;
+            \item com ajuste fino, quando disponível.
+          \end{itemize}
+
+    \item Muitos desses modelos utilizam arquiteturas baseadas em
+          \textit{Transformers} e mecanismos de atenção.
+  \end{itemize}
+
+  \begin{block}{Ideia principal}
+    Reutilizar conhecimento adquirido no pré-treinamento para
+    reduzir o esforço necessário em novos problemas.
+  \end{block}
+
+\end{frame}
+
+\begin{frame}{Por que Transformers favorecem modelos fundacionais?}
+
+  \begin{itemize}
+    \item \textbf{Atenção condicionada à entrada.} A rede combina
+          informações de diferentes partes da entrada. O peso de
+          cada informação pode mudar conforme o contexto.
+    \medskip
+    \item \textbf{Pré-treinamento em escala.} Durante o treino,
+          a rede pode processar muitas posições em paralelo,
+          o que favorece o aprendizado com grandes coleções
+          de exemplos e tarefas variadas.\footcite{vaswani2017}
+    \medskip
+    \item \textbf{Reutilização em novas tarefas.} Um modelo
+          pré-treinado pode aproveitar exemplos ou observações
+          fornecidos na entrada para adaptar sua predição,
+          mesmo com os pesos fixos.\footcite{brown2020}
+  \end{itemize}
+
+  \begin{block}{O que muda em relação ao treino convencional?}
+    O treino convencional costuma aprender uma solução para a
+    tarefa atual. O pré-treinamento fundacional procura aprender
+    padrões que possam ser reutilizados em várias tarefas.
+  \end{block}
+
+\end{frame}
+
+
+% ============================================================
+% 2. DADOS TABULARES E DESAFIOS
+% ============================================================
+
+\section{Dados tabulares e TabPFN}
+
+% ============================================================
+% 1. MOTIVAÇÃO
+% ============================================================
+
+% ============================================================
+% 2. IDEIA CENTRAL
+% ============================================================
+
+\begin{frame}{TabPFN: aprendendo a resolver tarefas}
+
+  \textbf{TabPFN} (\textit{Tabular Prior-Data Fitted Network})
+  é um Transformer pré-treinado para resolver problemas
+  de aprendizado supervisionado em dados tabulares.
+
+
+  {\centering
+    \begin{tikzpicture}[
+      every node/.style={font=\scriptsize},
+      bloco/.style={
+        draw,
+        rounded corners,
+        minimum height=0.85cm,
+        minimum width=2.2cm,
+        align=center
+      }
+    ]
+
+      \node at (4.5,1) {\textbf{Abordagem convencional}};
+
+      \node[bloco,fill=blue!10] (d1)
+        at (0,0) {Tabela rotulada};
+
+      \node[bloco,fill=orange!15] (t1)
+        at (3,0) {Treinamento\\do modelo};
+
+      \node[bloco,fill=green!15] (m1)
+        at (6,0) {Modelo ajustado};
+
+      \node[bloco] (p1)
+        at (9,0) {Previsão};
+
+      \draw[->,thick] (d1) -- (t1);
+      \draw[->,thick] (t1) -- (m1);
+      \draw[->,thick] (m1) -- (p1);
+
+      \node at (4.5,-0.85) {\textbf{Abordagem TabPFN}};
+
+      \node[bloco,fill=blue!10] (d2)
+        at (0,-1.65) {Tabela rotulada\\+ consultas};
+
+      \node[bloco,fill=green!15,minimum width=3cm] (m2)
+        at (4.5,-1.65) {TabPFN\\pré-treinado};
+
+      \node[bloco] (p2)
+        at (9,-1.65) {Previsões};
+
+      \draw[->,thick] (d2) -- (m2);
+      \draw[->,thick] (m2) -- (p2);
+
+    \end{tikzpicture}
+  \par}
+
+  No TabPFN, os exemplos rotulados entram como contexto na
+  previsão, com os pesos do modelo já treinados.
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+% ============================================================
+% 3. APRENDIZADO EM CONTEXTO
+% ============================================================
+
+\begin{frame}{TabPFN: aprendizado em contexto}
+
+  {\centering
+    \begin{tabular}{llrrr}
+      \toprule
+      Papel & Imóvel & Área & Quartos & Preço \\
+      \midrule
+      Contexto & A & 45 & 1 & 280 \\
+               & B & 65 & 2 & 410 \\
+               & C & 90 & 3 & 590 \\
+      \midrule
+      Consulta & D & 75 & 2 & ? \\
+               & E & 50 & 1 & ? \\
+      \bottomrule
+    \end{tabular}
+  \par}
+
+  \begin{itemize}
+    \item \textbf{Contexto:} exemplos com atributos e
+          valores-alvo conhecidos.
+
+    \item \textbf{Consultas:} exemplos cujos valores-alvo
+          desejamos prever.
+
+    \item A tabela é fornecida ao Transformer, que produz
+          previsões para as consultas sem atualizar seus pesos.
+  \end{itemize}
+
+  \begin{block}{In-context learning (ICL)}
+    O modelo adapta suas previsões ao problema apresentado
+    por meio dos exemplos fornecidos no contexto,
+    e não por meio de uma nova otimização dos parâmetros.
+  \end{block}
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+% ============================================================
+% 4. APRENDER A APRENDER
+% ============================================================
+
+\begin{frame}{TabPFN: como o modelo aprende a aprender?}
+
+  Durante o pré-treinamento, o modelo é exposto a uma
+  grande quantidade de tarefas supervisionadas. Cada tabela
+  sintética vem de um mecanismo gerador amostrado do prior.
+
+  \begin{center}
+    \begin{tikzpicture}[
+      every node/.style={font=\scriptsize},
+      bloco/.style={
+        draw,
+        rounded corners,
+        minimum height=0.8cm,
+        minimum width=2.6cm,
+        align=center
+      }
+    ]
+
+      \node[bloco,fill=blue!10] (d1)
+        at (0,1.2) {Tabela sintética 1};
+
+      \node[bloco,fill=blue!10] (d2)
+        at (0,0) {Tabela sintética 2};
+
+      \node[bloco,fill=blue!10] (d3)
+        at (0,-1.2) {Tabela sintética $N$};
+
+      \node[bloco,fill=green!15,minimum height=2cm] (model)
+        at (4,0) {Transformer\\$p_\theta$};
+
+      \node[bloco,fill=orange!15] (pred)
+        at (8,0.7) {Previsões dos\\alvos ocultos};
+
+      \node[bloco] (loss)
+        at (8,-0.7) {Função de perda};
+
+      \draw[->,thick] (d1) -- (model);
+      \draw[->,thick] (d2) -- (model);
+      \draw[->,thick] (d3) -- (model);
+      \draw[->,thick] (model) -- (pred);
+      \draw[->,thick] (pred) -- (loss);
+
+      \draw[->,dashed,thick]
+        (loss.south) -- ++(0,-0.9)
+        -| (model.south)
+        node[pos=0.25,below] {Atualização de $\theta$};
+
+    \end{tikzpicture}
+  \end{center}
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+% ============================================================
+% 6. FUNDAMENTAÇÃO BAYESIANA
+% ============================================================
+
+
+\begin{frame}{TabPFN: objetivo de pré-treinamento}
+
+  \begin{itemize}
+    \item Durante o pré-treinamento, o Transformer aprende
+          a prever alvos ocultos em tarefas amostradas
+          da distribuição a priori.
+
+    \item Os parâmetros são otimizados minimizando
+          a log-verossimilhança negativa:
+
+          \[
+            \min_\theta
+            \mathbb{E}_{(D,\mathbf{x}_*,y_*)}
+            \left[
+              -\log q_\theta(y_*\mid\mathbf{x}_*,D)
+            \right].
+          \]
+
+    \item Após o pré-treinamento, uma passagem pela rede
+          aproxima a distribuição preditiva bayesiana
+          para um novo conjunto de dados.
+  \end{itemize}
+
+  \begin{alertblock}{Inferência amortizada}
+    O custo de aprender a realizar a inferência é concentrado
+    no pré-treinamento e compartilhado entre tarefas futuras.
+  \end{alertblock}
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+% ============================================================
+% 8. MECANISMOS DE ATENÇÃO
+% ============================================================
+
+\begin{frame}{TabPFN v2: da tabela aos embeddings}
+
+  \begin{enumerate}
+    \item \textbf{Preparar as entradas.} As linhas de contexto
+          entram com seus alvos conhecidos. Nas consultas, o
+          alvo recebe uma marca de valor ausente.
+    \item \textbf{Projetar em vetores.} O modelo normaliza os
+          atributos e projeta pequenos grupos deles em
+          \textit{embeddings}. Uma projeção própria representa o
+          alvo. Os vetores têm a mesma dimensão, com conteúdos
+          que dependem dos valores e do grupo de atributos.
+    \item \textbf{Processar a grade.} Os embeddings preservam os
+          eixos de amostras e grupos de atributos. Uma pilha de
+          blocos do tipo codificador alterna atenção nesses eixos.
+          Uma cabeça de predição lê o vetor do alvo da consulta.
+  \end{enumerate}
+
+  \begin{block}{Exemplo com o novo imóvel}
+    Área e quartos formam um grupo, e o alvo ocupa outra posição.
+    \[
+      (75,\,2,\,?) \;\longrightarrow\;
+      \bigl[\mathbf{e}_{\text{área e quartos}},
+            \mathbf{e}_{\text{alvo ausente}}\bigr].
+    \]
+  \end{block}
+
+  \small
+  A projeção dispensa vocabulário discreto. A cabeça de predição
+  dispensa geração autoregressiva.
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+\begin{frame}{TabPFN v2: atenção entre atributos}
+
+  \begin{block}{Atenção entre atributos}
+
+    \begin{center}
+      \begin{tikzpicture}[
+        every node/.style={font=\scriptsize}
+      ]
+
+        \foreach \i in {1,2,3,4} {
+          \foreach \j in {1,2,3} {
+            \node[
+              draw,
+              minimum width=0.9cm,
+              minimum height=0.6cm
+            ] (a\i\j)
+              at (1.1*\j,-0.8*\i)
+              {$e_{\i\j}$};
+          }
+        }
+
+        \foreach \j in {1,2,3} {
+          \fill[blue!15]
+            (1.1*\j-0.44,-3.49)
+            rectangle
+            (1.1*\j+0.44,-2.91);
+
+          \node at (1.1*\j,-3.2)
+            {$e_{4\j}$};
+        }
+
+        \draw[<->,blue,thick] (a41) -- (a42);
+        \draw[<->,blue,thick] (a42) -- (a43);
+
+        \draw[<->,blue,thick]
+          (a41.south) to[bend right=25] (a43.south);
+
+      \end{tikzpicture}
+    \end{center}
+
+    Combina informações dos atributos de uma
+    mesma amostra.
+
+    \vspace{0.1cm}
+
+    \textbf{Exemplo:} interpretar a área do imóvel
+    considerando também o número de quartos.
+
+  \end{block}
+
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+\begin{frame}{TabPFN v2: atenção entre amostras}
+
+  \begin{block}{Atenção entre amostras}
+
+    \begin{center}
+      \begin{tikzpicture}[
+        every node/.style={font=\scriptsize}
+      ]
+
+        \foreach \i in {1,2,3,4} {
+          \foreach \j in {1,2,3} {
+            \node[
+              draw,
+              minimum width=0.9cm,
+              minimum height=0.6cm
+            ] (b\i\j)
+              at (1.1*\j,-0.8*\i)
+              {$e_{\i\j}$};
+          }
+        }
+
+        \foreach \i in {1,2,3,4} {
+          \fill[orange!15]
+            (1.76,-0.8*\i-0.29)
+            rectangle
+            (2.64,-0.8*\i+0.29);
+
+          \node at (2.2,-0.8*\i)
+            {$e_{\i2}$};
+        }
+
+        \draw[->,orange!80!black,thick]
+          (b42.west) to[bend left=35] (b12.west);
+
+        \draw[->,orange!80!black,thick]
+          (b42.east) to[bend right=35] (b22.east);
+
+        \draw[->,orange!80!black,thick]
+          (b42.north) -- (b32.south);
+
+      \end{tikzpicture}
+    \end{center}
+
+    Permite que uma consulta utilize informações
+    dos exemplos rotulados.
+
+    \vspace{0.1cm}
+
+    \textbf{Exemplo:} relacionar um novo imóvel
+    aos imóveis apresentados no contexto.
+
+  \end{block}
+
+
+  A rede alterna a atenção entre atributos e entre amostras
+  para incorporar os dois tipos de relação.
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+% ============================================================
+% 9. DETALHAMENTO DA ATENÇÃO
+% ============================================================
+
+
+\begin{frame}{TabPFN v2: exemplo de atenção entre amostras}
+
+  Considere uma consulta com área de $75\,\mathrm{m}^2$
+  e dois quartos.
+
+  \begin{columns}[T]
+
+    \begin{column}{0.53\textwidth}
+
+      \begin{center}
+        \begin{tabular}{lrr}
+          \toprule
+          Imóvel & Área & Quartos \\
+          \midrule
+          A & 45 & 1 \\
+          B & 65 & 2 \\
+          C & 90 & 3 \\
+          \midrule
+          Consulta & 75 & 2 \\
+          \bottomrule
+        \end{tabular}
+      \end{center}
+
+      \vspace{0.2cm}
+
+      A consulta pode atribuir diferentes coeficientes
+      de atenção às amostras do contexto.
+
+    \end{column}
+
+    \begin{column}{0.44\textwidth}
+
+      \begin{center}
+        \begin{tikzpicture}[x=4.2cm,y=0.8cm]
+
+          \node[anchor=east] at (0,2) {A};
+          \node[anchor=east] at (0,1) {B};
+          \node[anchor=east] at (0,0) {C};
+
+          \fill[blue!50] (0.05,1.75)
+            rectangle (0.15,2.25);
+
+          \fill[blue!75] (0.05,0.75)
+            rectangle (0.65,1.25);
+
+          \fill[blue!60] (0.05,-0.25)
+            rectangle (0.35,0.25);
+
+          \node[anchor=west,font=\small]
+            at (0.17,2) {$0{,}1$};
+
+          \node[anchor=west,font=\small]
+            at (0.67,1) {$0{,}6$};
+
+          \node[anchor=west,font=\small]
+            at (0.37,0) {$0{,}3$};
+
+        \end{tikzpicture}
+      \end{center}
+
+    \end{column}
+
+  \end{columns}
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+\begin{frame}{TabPFN v2: interpretando os pesos do exemplo}
+
+  \[
+    \mathbf{z}_*
+    =
+    0{,}1\mathbf{v}_A
+    +
+    0{,}6\mathbf{v}_B
+    +
+    0{,}3\mathbf{v}_C.
+  \]
+
+  \begin{block}{Interpretação}
+    Nesta cabeça, a representação do imóvel B contribui
+    mais para a atualização da representação da consulta.
+    Outras cabeças podem explorar relações diferentes.
+  \end{block}
+
+  \scriptsize
+  Coeficientes meramente ilustrativos. A atenção opera
+  sobre representações vetoriais, e não diretamente
+  sobre os preços dos imóveis.
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+\begin{frame}{Fluxo de informações}
+  
+  \begin{figure}
+    \centering
+    \includegraphics[width=0.95\textwidth,height=0.80\textheight,keepaspectratio]{imgs/fluxo.pdf}
+    \caption{Imagem gerada pelo ChatGPT.}
+  \end{figure}
+
+\end{frame}
+
+% ============================================================
+% 10. SAÍDA DO MODELO
+% ============================================================
+
+\begin{frame}{TabPFN v2: da representação à previsão}
+
+  {\centering
+    \begin{tikzpicture}[
+      every node/.style={font=\scriptsize},
+      bloco/.style={
+        draw,
+        rounded corners,
+        minimum height=0.8cm,
+        align=center
+      }
+    ]
+
+      \node[bloco,fill=blue!10] (input)
+        at (0,0) {Tabela\\Contexto + consultas};
+
+      \node[bloco,fill=green!15] (model)
+        at (3.3,0) {Blocos de\\atenção};
+
+      \node[bloco,fill=orange!15] (head)
+        at (6.1,0) {Cabeça de\\predição};
+
+      \node[bloco] (output)
+        at (8.8,0) {Distribuição\\preditiva};
+
+      \draw[->,thick] (input) -- (model);
+      \draw[->,thick] (model) -- (head);
+      \draw[->,thick] (head) -- (output);
+
+    \end{tikzpicture}
+  \par}
+
+  \begin{columns}[T]
+
+    \begin{column}{0.48\textwidth}
+
+      \begin{block}{Classificação}
+
+        Probabilidades associadas às classes:
+
+        \[
+          q_\theta(y_*=k\mid\mathbf{x}_*,D).
+        \]
+
+        A classe prevista pode ser obtida por
+
+        \[
+          \widehat{y}_*
+          =
+          \arg\max_k
+          q_\theta(y_*=k\mid\mathbf{x}_*,D).
+        \]
+
+      \end{block}
+
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+
+      \begin{block}{Regressão}
+
+        Distribuição sobre os possíveis valores
+        do alvo:
+
+        \[
+          q_\theta(y_*\mid\mathbf{x}_*,D).
+        \]
+
+        Uma previsão pontual pode ser obtida pela
+        esperança da distribuição:
+
+        \[
+          \widehat{y}_*
+          =
+          \mathbb{E}_{q_\theta}[y_*].
+        \]
+
+      \end{block}
+
+    \end{column}
+
+  \end{columns}
+
+  \begin{itemize}
+    \item Na atenção entre amostras, as consultas acessam
+          apenas os exemplos do contexto.
+
+    \item A cabeça de predição utiliza a representação
+          final da posição do alvo de cada consulta.
+  \end{itemize}
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+% ============================================================
+% 11. RESULTADOS
+% ============================================================
+
+
+% ============================================================
+% 12. ANÁLISE CRÍTICA
+% ============================================================
+
+\begin{frame}{TabPFN: contribuições e custos}
+
+  \begin{block}{O que resolve?}
+
+    \begin{itemize}
+      \item Reutilização do modelo em diferentes tarefas.
+
+      \item Aprendizado em contexto, sem atualização
+            dos pesos na aplicação padrão.
+
+      \item Aproximação da distribuição preditiva
+            bayesiana.
+
+      \item Menor necessidade de busca de
+            hiperparâmetros por tarefa.
+    \end{itemize}
+
+  \end{block}
+
+  \begin{block}{A que custo?}
+
+    \begin{itemize}
+      \item Pré-treinamento em milhões de tarefas
+            sintéticas.
+
+      \item Custo de atenção sobre o contexto.
+
+      \item Maior consumo de memória para tabelas
+            grandes.
+    \end{itemize}
+
+  \end{block}
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+\begin{frame}{TabPFN: limitações}
+
+  \begin{block}{O que não resolve?}
+
+    \begin{itemize}
+      \item Dependência da distribuição a priori
+            utilizada no pré-treinamento.
+
+      \item Dificuldade de generalização para tarefas
+            muito diferentes das tarefas sintéticas.
+
+      \item Limitações de escalabilidade.
+
+      \item A inferência pode ser mais cara que a
+            de modelos de árvores já ajustados.
+
+      \item A utilização de modelos causais no
+            pré-treinamento não garante identificação
+            causal na aplicação.
+    \end{itemize}
+
+  \end{block}
+
+  \begin{alertblock}{Questão crítica}
+    Em que medida a diversidade das tarefas sintéticas
+    é suficiente para representar problemas reais?
+  \end{alertblock}
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+% ============================================================
+% 13. BENCHMARKS E COMPARAÇÃO
+% ============================================================
+
+\begin{frame}{Como comparar modelos tabulares?}
+
+  \begin{itemize}
+    \item Um \textbf{benchmark} reúne conjuntos de dados,
+          métodos e protocolos de avaliação.
+
+    \item O \textbf{TabArena} é uma iniciativa de avaliação
+          continuamente atualizada de modelos tabulares.
+          \footcite{tabarena2025}
+  \end{itemize}
+
+  {\centering
+    \includegraphics[width=1.0\textwidth,height=0.6\textheight,
+                     keepaspectratio]{imgs/rank.png}\par}
+
+\end{frame}
+
+
+% ============================================================
+% 5. SÉRIES TEMPORAIS
+% ============================================================
+
+\section{Séries temporais e Chronos}
+
+% ============================================================
+% 1. INTRODUÇÃO
+% ============================================================
+
+\begin{frame}{Modelos fundacionais para séries temporais}
+
+  \begin{itemize}
+    \item Uma série temporal univariada é uma sequência
+          de observações ordenadas no tempo:
+
+          \[
+            y_1,y_2,\ldots,y_t.
+          \]
+
+    \item Na tarefa de previsão, buscamos estimar valores
+          futuros a partir de um histórico observado.
+  \end{itemize}
+
+  \begin{center}
+    \begin{tikzpicture}[x=0.85cm,y=0.65cm]
+
+      \draw[->] (0,0) -- (10.5,0)
+        node[right] {\scriptsize Tempo};
+
+      \draw[->] (0,0) -- (0,3.5);
+
+      \fill[blue!8] (0,0) rectangle (6,3.2);
+      \fill[orange!10] (6,0) rectangle (10,3.2);
+
+      \draw[blue!75!black,thick]
+        (0.3,1.0) -- (1,1.8) -- (2,1.2)
+        -- (3,2.3) -- (4,1.6) -- (5,2.7)
+        -- (6,2.0);
+
+      \draw[orange!85!black,thick,dashed]
+        (6,2.0) -- (7,2.9) -- (8,2.1)
+        -- (9,3.0) -- (10,2.4);
+
+      \draw[dashed,gray] (6,0) -- (6,3.5);
+
+      \node[blue!75!black] at (3,3.7)
+        {\small Contexto};
+
+      \node[orange!85!black] at (8,3.7)
+        {\small Previsão};
+
+      \node[below] at (6,0) {$t$};
+      \node[below] at (10,0) {$t+H$};
+
+    \end{tikzpicture}
+  \end{center}
+
+  \begin{block}{Objetivo de um modelo fundacional}
+    Aprender padrões temporais em diferentes conjuntos de
+    dados e reutilizá-los na previsão de novas séries.
+  \end{block}
+
+\end{frame}
+
+
+% ============================================================
+% 2. MOTIVAÇÃO DO CHRONOS
+% ============================================================
+
+
+\begin{frame}{Ideia central do Chronos}
+
+  Transformar valores numéricos em tokens discretos e utilizar arquiteturas de modelos de linguagem para prever os próximos tokens.
+
+  \begin{figure}
+    \centering
+    \includegraphics[width=0.8\textwidth]{imgs/chronos.png}
+  \end{figure}
+
+  \framecite{chronos2024}
+
+\end{frame}
+
+% ============================================================
+% 3. TOKENIZAÇÃO
+% ============================================================
+
+\begin{frame}{Chronos: tokenização da série temporal}
+
+  Considere a seguinte série temporal $\mathbf{y}=(10,\;30,\;10,\;30)$.
+
+  \textbf{1. Escalonamento (\textit{mean scaling})}
+
+  Divide-se cada observação pela média dos valores absolutos
+  do contexto:
+
+  \[
+    s=\frac{1}{C}\sum_{i=1}^{C}|y_i|=20,
+    \qquad
+    \widetilde{y}_i=\frac{y_i}{s}.
+  \]
+
+  \[
+    \widetilde{\mathbf{y}}
+    =(0{,}5,\;1{,}5,\;0{,}5,\;1{,}5).
+  \]
+
+  \textbf{2. Quantização}
+
+  Cada valor é associado a uma faixa numérica e recebe
+  o identificador correspondente:
+
+  {\centering
+    \begin{tabular}{c|ccccc}
+      \hline
+      Centro da faixa
+        & $0$ & $0{,}5$ & $1$ & $1{,}5$ & $2$ \\
+      Token
+        & A & B & C & D & E \\
+      \hline
+    \end{tabular}
+  \par}
+
+  \[
+    (0{,}5,\;1{,}5,\;0{,}5,\;1{,}5)
+    \longrightarrow
+    (B,\;D,\;B,\;D).
+  \]
+
+  \scriptsize
+  Exemplo ilustrativo. O Chronos utiliza um vocabulário
+  de 4096 tokens, incluindo tokens especiais, e centros
+  de quantização uniformemente espaçados entre $-15$ e $15$.
+
+  \framecite{chronos2024}
+
+\end{frame}
+
+
+% ============================================================
+% 4. ARQUITETURA E TREINAMENTO
+% ============================================================
+
+\begin{frame}{Chronos: arquitetura e treinamento}
+
+  \begin{itemize}
+    \item Utiliza principalmente a arquitetura Transformer
+          \textbf{T5} (codificador--decodificador).
+
+    \item O treino usa séries temporais reais e sintéticas,
+          convertidas em tokens para diversificar os padrões.
+  \end{itemize}
+
+  \begin{center}
+    \begin{tikzpicture}[
+      every node/.style={font=\small},
+      bloco/.style={
+        draw,
+        rounded corners,
+        minimum height=0.8cm,
+        align=center
+      }
+    ]
+
+      \node[bloco,fill=blue!10] (tokens)
+        at (0,0) {B, D, B, D};
+
+      \node[bloco,fill=blue!15] (encoder)
+        at (2.8,0) {Embedding\\Codificador};
+
+      \node[bloco,fill=green!15] (decoder)
+        at (5.6,0) {Decodificador};
+
+      \node[bloco,fill=orange!15] (saida)
+        at (8.4,0) {Distribuição\\de tokens};
+
+      \draw[->,thick] (tokens) -- (encoder);
+      \draw[->,thick] (encoder) -- (decoder);
+      \draw[->,thick] (decoder) -- (saida);
+
+    \end{tikzpicture}
+  \end{center}
+
+
+  \begin{block}{Função objetivo: entropia cruzada}
+    \[
+      \mathcal{L}(\theta)
+      =
+      -\sum_{h=1}^{H}
+      \log p_\theta
+      \left(\underbrace{z_{C+h}}_{\text{token verdadeiro}}
+      \mid z_{1:C+h-1}\right).
+    \]
+    Em cada passo, o log usa a probabilidade atribuída ao token
+    verdadeiro, dada a sequência observada até o passo anterior.
+  \end{block}
+
+  \framecite{chronos2024}
+
+\end{frame}
+
+
+% ============================================================
+% 5. INFERÊNCIA PROBABILÍSTICA
+% ============================================================
+
+\begin{frame}{Chronos: previsão probabilística}
+
+  Dado o contexto tokenizado $(B,D,B,D)$, o modelo produz
+  uma distribuição de probabilidades para o próximo token.
+
+  \begin{columns}[T]
+
+    \begin{column}{0.43\textwidth}
+
+      \begin{center}
+        \begin{tikzpicture}[x=0.8cm,y=3cm]
+
+          \draw[->] (0,0) -- (4,0)
+            node[right] {\scriptsize Token};
+
+          \draw[->] (0,0) -- (0,0.85)
+            node[above] {\scriptsize $p$};
+
+          \fill[blue!65] (0.4,0) rectangle (1.0,0.7);
+          \fill[blue!65] (1.6,0) rectangle (2.2,0.2);
+          \fill[blue!65] (2.8,0) rectangle (3.4,0.1);
+
+          \node[below] at (0.7,0) {B};
+          \node[below] at (1.9,0) {C};
+          \node[below] at (3.1,0) {D};
+
+          \node[above] at (0.7,0.7) {\scriptsize 70\%};
+          \node[above] at (1.9,0.2) {\scriptsize 20\%};
+          \node[above] at (3.1,0.1) {\scriptsize 10\%};
+
+        \end{tikzpicture}
+      \end{center}
+
+    \end{column}
+
+    \begin{column}{0.54\textwidth}
+
+      \begin{enumerate}
+        \item Amostrar um token da distribuição.
+
+        \item Incorporar o token gerado para prever
+              o próximo passo.
+
+        \item Repetir até completar o horizonte $H$.
+
+        \item Desquantizar e retornar à escala original.
+      \end{enumerate}
+
+    \end{column}
+
+  \end{columns}
+
+  \vspace{0.2cm}
+
+  \framecite{chronos2024}
+
+\end{frame}
+
+
+\begin{frame}{Chronos: das amostras aos quantis}
+
+  Por exemplo, caso o token B seja amostrado:
+
+  \[
+    B \longrightarrow 0{,}5
+      \longrightarrow 0{,}5\cdot20=10.
+  \]
+
+  \begin{block}{Previsão probabilística}
+    A repetição do processo gera múltiplas trajetórias
+    futuras, permitindo estimar medianas, quantis e
+    intervalos de previsão.
+  \end{block}
+
+  \scriptsize
+  Probabilidades meramente ilustrativas.
+
+  \framecite{chronos2024}
+
+\end{frame}
+
+
+% ============================================================
+% 7. AVALIAÇÃO
+% ============================================================
+
+% ============================================================
+% 8. RESULTADOS EXPERIMENTAIS
+% ============================================================
+
+\begin{frame}{Chronos: resultados experimentais}
+
+  Os autores avaliam o modelo em 42 conjuntos de dados,
+  divididos em dois cenários:
+
+  \begin{itemize}
+    \item \textbf{In-domain:} 15 conjuntos do corpus de
+          pré-treinamento, com janelas de teste reservadas.
+    \item \textbf{Zero-shot:} 27 conjuntos ausentes do corpus
+          de pré-treinamento.
+  \end{itemize}
+
+  \begin{center}
+    \begin{tabular}{lcc}
+      \hline
+      \textbf{Chronos-T5 Large}
+        & \textbf{WQL} & \textbf{MASE} \\
+      \hline
+      In-domain & 1º lugar & 1º lugar \\
+      Zero-shot & 2º lugar & 2º lugar \\
+      \hline
+    \end{tabular}
+  \end{center}
+
+  \small
+  Os últimos \(H\) valores de cada série ficam reservados para
+  teste. O \textbf{MASE} mede o erro da previsão pontual em
+  relação à referência ingênua no histórico. A \textbf{WQL}
+  avalia os quantis previstos. Em ambas, valores menores são melhores.
+
+  \framecite{chronos2024}
+
+\end{frame}
+
+
+% ============================================================
+% 9. ANÁLISE CRÍTICA
+% ============================================================
+
+\begin{frame}{Chronos: contribuições e custos}
+
+  \begin{block}{O que resolve?}
+
+    \begin{itemize}
+      \item Reutilização de um único modelo.
+      \item Previsão \textit{zero-shot}.
+      \item Previsões probabilísticas flexíveis.
+      \item Menor necessidade de treinamento
+            específico para cada tarefa.
+    \end{itemize}
+
+  \end{block}
+
+  \begin{block}{A que custo?}
+
+    \begin{itemize}
+      \item Pré-treinamento em larga escala.
+      \item Modelos de 20M a 710M parâmetros.
+      \item Geração autorregressiva de múltiplas
+            trajetórias na inferência.
+    \end{itemize}
+
+  \end{block}
+
+  \framecite{chronos2024}
+
+\end{frame}
+
+
+\begin{frame}{Chronos: limitações}
+
+  \begin{block}{O que não resolve?}
+
+    \begin{itemize}
+      \item Perda de precisão pela quantização.
+
+      \item Limitação da faixa de valores
+            que podem ser previstos.
+
+      \item Entropia cruzada não considera
+            explicitamente a distância entre
+            as faixas numéricas.
+
+      \item Ausência de informações explícitas
+            sobre frequência, calendário e
+            variáveis exógenas.
+
+      \item O desempenho não é superior em
+            todos os conjuntos de dados.
+    \end{itemize}
+
+  \end{block}
+
+  \begin{alertblock}{Questão crítica}
+    Em quais situações a capacidade de generalização
+    compensa as limitações e o custo computacional
+    do modelo?
+  \end{alertblock}
+
+  \framecite{chronos2024}
+
+\end{frame}
+
+
+% ============================================================
+% 7. DISCUSSÃO E CONCLUSÕES
+% ============================================================
+
+\section{Comparação e conclusões}
+
+\begin{frame}{Comparação: TabPFN e Chronos}
+
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.0}
+
+  \begin{tabular}{p{2.5cm} p{3.6cm} p{3.6cm}}
+    \toprule
+    \textbf{Aspecto} & \textbf{TabPFN v2} & \textbf{Chronos (2024)} \\
+    \midrule
+    Tarefa
+      & Classificação e regressão em tabelas
+      & Previsão probabilística de séries temporais \\
+    Entrada
+      & Linhas rotuladas e linhas com alvo desconhecido
+      & Histórico da série \\
+    Como prevê
+      & Usa a atenção para incorporar os exemplos rotulados
+      & Sorteia tokens futuros, um passo por vez \\
+    Saída
+      & Distribuição para o alvo de cada consulta
+      & Trajetórias futuras para estimar quantis \\
+    \midrule
+    \textbf{Limitações}
+      & A atenção entre linhas aumenta o custo de inferência em tabelas grandes.
+      & A quantização limita a resolução dos valores. A versão original não usa covariáveis diretamente. \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.15cm}
+  \raggedright
+  \textbf{Limitação comum.} A generalização depende de quão
+  representativos são os dados reais ou sintéticos do pré-treinamento
+  e da qualidade do contexto disponível na aplicação.
+
+  \framecite{tabpfn2025,chronos2024}
+
+\end{frame}
+
+\begin{frame}{Conclusão: avanços e critérios de adoção}
+
+  \begin{block}{O que avançou?}
+    Em dados tabulares, o TabPFN-3 ampliou a escala das tabelas
+    que o modelo consegue processar.\footcite{tabpfn2026}
+    Em séries temporais, o Chronos-2 passou a prever séries
+    multivariadas e a incorporar covariáveis.\footcite{chronos2025}
+  \end{block}
+
+  \begin{itemize}
+    \item \textbf{Quando tende a valer a pena.} Ao lidar com muitas
+          tabelas ou séries novas, reutilizar o pré-treinamento pode
+          reduzir o esforço de ajuste para cada tarefa.
+    \item \textbf{Quando a vantagem pode ser menor.} Em uma tarefa
+          estável, um modelo específico já ajustado pode oferecer
+          desempenho competitivo com menor custo de inferência.
+  \end{itemize}
+
+\end{frame}
+
+
+% ============================================================
+% 8. REFERÊNCIAS
+% ============================================================
+
+\begin{frame}[allowframebreaks]{Referências}
+
+  \footnotesize
+  \nocite{tabpfn2023}
+  \printbibliography[heading=none]
+
+\end{frame}
+
+
+\appendix
+\AtBeginSection{}
+
+\section{Material de apoio}
+
+\begin{frame}{Material de apoio}
+  \begin{itemize}
+    \item Atenção e modelos fundacionais
+    \item TabPFN
+    \item Chronos e avaliação temporal
+  \end{itemize}
+\end{frame}
+
+
+% Atenção e modelos fundacionais
+
+
+\begin{frame}{Intuição Do Mecanismo De Atenção}
+    \textbf{Atenção} é uma forma de ponderar informação.
+    \begin{itemize}
+        \item Nem todos os elementos da entrada contribuem igualmente para uma decisão.
+        \item O modelo aprende \textbf{para onde olhar} e \textbf{quanto peso dar} a cada parte.
+        \item Em uma imagem, isso significa relacionar regiões diferentes: por exemplo, roda, farol e carroceria.
+    \end{itemize}
+    \vspace{0.4em}
+    \textbf{Pergunta didática:} dado um elemento da entrada, quais outros elementos ajudam a interpretá-lo?
+\end{frame}
+
+
+\begin{frame}{Como calcular os pesos da atenção?}
+    \small
+    \begin{columns}
+        \begin{column}{0.5\textwidth}
+            Para medir a relevância dos tokens em relação ao token $i$:
+
+            \begin{enumerate}
+                \item Calculamos as similaridades:
+                \[
+                    s_{ij} = \mathbf{v}_i^\top \mathbf{v}_j,
+                    \quad j = 1, \ldots, n
+                \]
+                \item Normalizamos com \textit{softmax}:
+                \[
+                    w_{ij} = \frac{e^{s_{ij}}}{\sum_{k=1}^{n} e^{s_{ik}}}
+                \]
+                \item Com isso, obtemos:
+                \[
+                    \sum_{j=1}^{n} w_{ij} = 1,
+                    \quad 0 \leq w_{ij} \leq 1
+                \]
+            \end{enumerate}
+
+            A representação contextual é:
+            \[
+                \mathbf{y}_i = \sum_{j=1}^{n} w_{ij}\mathbf{v}_j
+            \]
+        \end{column}
+        \begin{column}{0.55\textwidth}
+            \begin{figure}
+            \centering
+            \includegraphics[height=0.8\textheight]{imgs/y3_attention_new.png}
+            \caption{Esquematização do cálculo de $\mathbf{y}_i$.}
+            \end{figure}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+
+\begin{frame}{Como as projeções produzem a atenção?}
+    \begin{figure}
+        \centering
+        \includegraphics[height=0.8\textheight]{imgs/y3_attention_learning.png}
+        \caption{Esquematização do cálculo de $\mathbf{y}_i$ com pesos aprendíveis.}
+    \end{figure}
+\end{frame}
+
+
+\begin{frame}{Conceitos importantes}
+
+  \begin{itemize}
+    \item \textbf{Pré-treinamento:}
+          etapa em que o modelo aprende a partir de diversos
+          conjuntos de dados ou tarefas.
+
+    \vspace{0.3cm}
+
+    \item \textbf{Previsão zero-shot:}
+          aplicar um modelo pré-treinado a uma nova série,
+          usando seu histórico, sem ajustar os pesos para essa série.
+
+    \vspace{0.3cm}
+
+    \item \textbf{Aprendizado em contexto:}
+          exemplos ou informações sobre o novo problema são
+          fornecidos como entrada ao modelo.
+
+    \vspace{0.3cm}
+
+    \item \textbf{Ajuste fino:}
+          atualização dos parâmetros de um modelo pré-treinado
+          para adaptá-lo a uma tarefa específica.
+  \end{itemize}
+
+\end{frame}
+
+
+\begin{frame}{Árvores de decisão e redes neurais}
+
+  \begin{itemize}
+    \item Métodos baseados em árvores são referências importantes
+          em problemas tabulares:
+          \begin{itemize}
+            \item Random Forest;
+            \item XGBoost;
+            \item LightGBM;
+            \item CatBoost.
+          \end{itemize}
+
+    \item \citeauthor{grinsztajn2022} compararam esses métodos com
+          abordagens baseadas em redes neurais.\footcite{grinsztajn2022}
+
+    \item Nos conjuntos e protocolos avaliados, modelos baseados
+          em árvores frequentemente apresentaram bons resultados.
+
+    \item O trabalho destaca desafios para redes neurais, como
+          lidar com variáveis irrelevantes e aprender relações
+          irregulares.
+  \end{itemize}
+
+\end{frame}
+
+
+\begin{frame}{A pergunta por trás dos modelos fundacionais tabulares}
+
+  \begin{block}{Abordagem convencional}
+    Para cada nova tabela, selecionar e ajustar um modelo
+    usando os dados disponíveis.
+  \end{block}
+
+  \vspace{0.3cm}
+
+  \begin{block}{Abordagem fundacional}
+    Pré-treinar um modelo em muitas tarefas e fornecer a nova
+    tabela como contexto no momento da predição.
+  \end{block}
+
+  \vspace{0.4cm}
+
+  \begin{itemize}
+    \item Como pré-treinar um modelo para tabelas com estruturas
+          e significados diferentes?
+
+    \item Um modelo pré-treinado pode competir com métodos
+          baseados em árvores?
+
+    \item Quais são os custos e as limitações dessa estratégia?
+  \end{itemize}
+
+\end{frame}
+
+
+% TabPFN
+
+
+\begin{frame}{TabPFN: dados sintéticos com redes bayesianas}
+
+  \begin{itemize}
+    \item O TabPFN é pré-treinado utilizando tarefas sintéticas.
+
+    \item Uma distribuição a priori define possíveis
+          mecanismos geradores de dados.
+  \end{itemize}
+
+
+  \begin{block}{Redes neurais bayesianas (BNNs)}
+
+    Amostrar arquiteturas, pesos e outros parâmetros
+    de redes neurais.
+
+    \[
+      \mathbf{x}
+      \longrightarrow f_\phi(\mathbf{x})
+      \longrightarrow y.
+    \]
+
+    Permitem gerar diferentes relações, inclusive
+    não lineares, entre atributos e alvos.
+
+  \end{block}
+
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+\begin{frame}{TabPFN: dados sintéticos com modelos causais}
+
+  \begin{block}{Modelos causais estruturais (SCMs)}
+
+    \centering
+
+    \begin{tikzpicture}[
+      every node/.style={
+        circle,
+        draw,
+        minimum size=0.6cm,
+        font=\small
+      }
+    ]
+
+      \node[fill=gray!15] (z) at (0,1.5) {$z$};
+      \node[fill=blue!15] (x1) at (-1,0) {$x_1$};
+      \node[fill=blue!15] (x2) at (1,0) {$x_2$};
+      \node[fill=orange!20] (y) at (0,-1.3) {$y$};
+
+      \draw[->,thick] (z) -- (x1);
+      \draw[->,thick] (z) -- (x2);
+      \draw[->,thick] (x1) -- (y);
+      \draw[->,thick] (x2) -- (y);
+
+    \end{tikzpicture}
+
+    \raggedright
+    Permitem gerar dependências entre variáveis,
+    inclusive por meio de fatores latentes.
+
+  \end{block}
+
+
+  \textbf{Viés indutivo.} A escolha dos mecanismos geradores
+  determina quais problemas o modelo aprende a resolver.
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+\begin{frame}{TabPFN: uma interpretação bayesiana}
+
+  Considere uma tabela rotulada:
+
+  \[
+    D=\{(\mathbf{x}_i,y_i)\}_{i=1}^{n}.
+  \]
+
+  Diferentes mecanismos $\phi$ podem explicar os dados
+  observados e produzir previsões distintas.
+
+  \begin{itemize}
+    \item $p(\phi)$: distribuição a priori sobre os
+          mecanismos geradores.
+
+    \item $p(D\mid\phi)$: verossimilhança dos dados
+          observados.
+
+    \item $p(\phi\mid D)$: distribuição a posteriori
+          sobre os mecanismos.
+  \end{itemize}
+
+  A distribuição preditiva a posteriori é dada por
+
+  \[
+    p(y_*\mid\mathbf{x}_*,D)
+    =
+    \int_{\Phi}
+    p(y_*\mid\mathbf{x}_*,\phi)
+    \underbrace{p(\phi\mid D)}_{\text{Posterior}}
+    \,\mathrm{d}\phi.
+  \]
+
+  \textbf{Interpretação.}
+    Em vez de escolher um único mecanismo, a previsão
+    bayesiana combina as previsões de diferentes hipóteses,
+    ponderadas por sua plausibilidade após observar os dados.
+
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+\begin{frame}{TabPFN: aproximando a inferência bayesiana}
+
+  Calcular explicitamente a distribuição preditiva
+  a posteriori pode ser computacionalmente difícil.
+
+  \[
+    \underbrace{
+      \int_{\Phi}
+      p(y_*\mid\mathbf{x}_*,\phi)
+      p(\phi\mid D)\,\mathrm{d}\phi
+    }_{\text{Inferência bayesiana}}
+    \quad\approx\quad
+    \underbrace{
+      q_\theta(y_*\mid\mathbf{x}_*,D)
+    }_{\text{TabPFN}}.
+  \]
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+\begin{frame}{TabPFN original: um token por linha}
+
+  \begin{block}{TabPFN original (2023)}
+
+    Cada linha da tabela é representada por um token.
+
+    \begin{center}
+      \begin{tikzpicture}[
+        every node/.style={font=\scriptsize}
+      ]
+
+        \foreach \i/\a/\b/\c in {
+          0/45/1/280,
+          1/65/2/410,
+          2/90/3/590,
+          3/75/2/?
+        } {
+          \node[draw,fill=blue!10,
+                minimum width=2.2cm,
+                minimum height=0.55cm]
+            at (0,-0.75*\i)
+            {$\a,\;\b,\;\c$};
+
+          \node[draw,rounded corners,fill=green!15]
+            at (2,-0.75*\i) {$e_{\i}$};
+
+          \draw[->]
+            (1.1,-0.75*\i) -- (1.65,-0.75*\i);
+        }
+
+      \end{tikzpicture}
+    \end{center}
+
+    Atenção entre representações de diferentes
+    amostras.
+
+    Foco original em classificação.
+
+  \end{block}
+
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+\begin{frame}{TabPFN v2: como a consulta utiliza o contexto?}
+
+  Para uma cabeça de atenção entre amostras, considere
+  a representação da consulta $\mathbf{e}_*$ e as
+  representações $\mathbf{e}_i$ do contexto.
+
+  \[
+    \mathbf{q}_*=W_Q\mathbf{e}_*,
+    \qquad
+    \mathbf{k}_i=W_K\mathbf{e}_i,
+    \qquad
+    \mathbf{v}_i=W_V\mathbf{e}_i.
+  \]
+
+  Os coeficientes de atenção são calculados por
+
+  \[
+    \alpha_{*i}
+    =
+    \frac{
+      \exp(\mathbf{q}_*^\top\mathbf{k}_i/\sqrt{d_k})
+    }{
+      \sum_{j=1}^{n}
+      \exp(\mathbf{q}_*^\top\mathbf{k}_j/\sqrt{d_k})
+    }.
+  \]
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+\begin{frame}{TabPFN v2: combinação dos valores do contexto}
+
+  A representação produzida pela cabeça de atenção é
+
+  \[
+    \mathbf{z}_*
+    =
+    \sum_{i=1}^{n}
+    \alpha_{*i}\mathbf{v}_i.
+  \]
+
+  \begin{block}{Pesos fixos, atenção dinâmica}
+    As matrizes $W_Q$, $W_K$ e $W_V$ são aprendidas
+    no pré-treinamento e permanecem fixas na aplicação padrão.
+    Os coeficientes $\alpha_{*i}$, entretanto, são
+    recalculados para cada entrada.
+  \end{block}
+
+  \scriptsize
+  Formulação simplificada para um grupo de atributos
+  e uma cabeça de atenção.
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+\begin{frame}{TabPFN: resultados experimentais}
+
+  No artigo original (2023), o TabPFN foi avaliado em
+  18 conjuntos de dados numéricos do OpenML-CC18.
+
+  {\centering
+    \begin{tabular}{lrr}
+      \toprule
+      Modelo & ROC AUC médio & Tempo médio \\
+      \midrule
+      LightGBM & 0,920 & 3280 s \\
+      CatBoost & 0,924 & 3746 s \\
+      XGBoost & 0,924 & 3364 s \\
+      AutoGluon & 0,930 & 3077 s \\
+      \textbf{TabPFN sem ensemble}
+        & \textbf{0,932} & \textbf{0,052 s} \\
+      \textbf{TabPFN com ensemble}
+        & \textbf{0,934} & \textbf{0,617 s} \\
+      \bottomrule
+    \end{tabular}
+  \par}
+
+  \scriptsize
+  Tempos de ajuste, busca de hiperparâmetros e predição,
+  quando aplicáveis. Os tempos do TabPFN utilizam GPU,
+  enquanto os tempos dos demais métodos utilizam CPU.
+  O custo do pré-treinamento não está incluído.
+
+  \framecite{tabpfn2023}
+
+\end{frame}
+
+
+\begin{frame}{TabPFN v2: evolução dos resultados}
+
+  \begin{block}{Evolução: TabPFN v2 (2025)}
+    Amplia a abordagem para classificação e regressão,
+    apresentando resultados competitivos ou superiores
+    aos métodos tradicionais nos benchmarks avaliados,
+    com até 10 mil amostras e 500 atributos.
+  \end{block}
+
+  \framecite{tabpfn2023}
+
+  \framecite{tabpfn2025}
+
+\end{frame}
+
+
+\begin{frame}{Além do TabPFN: TabICL}
+
+  \begin{itemize}
+    \item O aprendizado em contexto pode se tornar custoso
+          conforme o tamanho da tabela aumenta.
+
+    \item O \textbf{TabICL} propõe uma arquitetura voltada
+          a tornar essa abordagem mais escalável.
+
+    \item A proposta combina:
+          \begin{itemize}
+            \item mecanismos de atenção para representar
+                  as linhas da tabela;
+            \item um Transformer para realizar aprendizado
+                  em contexto.
+          \end{itemize}
+
+    \item O artigo avalia principalmente tarefas de classificação.\footcite{tabicl2025}
+  \end{itemize}
+
+  \begin{block}{Questão crítica}
+    Melhorar a escalabilidade não elimina a necessidade de
+    avaliar tempo, memória e desempenho para cada aplicação.
+  \end{block}
+
+  \textbf{Ponte para séries temporais:} o TabPFN-TS-3 é uma variante
+  especializada em previsão temporal.\footcite{tabpfn2026}
+
+\end{frame}
+
+
+% Chronos e avaliação temporal
+
+
+\begin{frame}{Chronos (2024): séries temporais como linguagem}
+
+  \begin{itemize}
+    \item Modelos de linguagem e modelos de previsão temporal
+          possuem um objetivo semelhante: aprender padrões
+          em sequências para prever sua continuação.
+  \end{itemize}
+
+  \begin{columns}[T]
+
+    \begin{column}{0.48\textwidth}
+
+      \begin{block}{Modelo de linguagem}
+        \centering
+
+        Hoje está fazendo muito \textbf{?}
+
+        \[
+          p(w_{t+1}\mid w_1,\ldots,w_t)
+        \]
+
+        Predição do próximo token.
+
+      \end{block}
+
+    \end{column}
+
+    \begin{column}{0.48\textwidth}
+
+      \begin{block}{Modelo temporal}
+        \centering
+
+        $2,\;4,\;6,\;8,\;\textbf{?}$
+
+        \[
+          p(y_{t+1}\mid y_1,\ldots,y_t)
+        \]
+
+        Predição do próximo valor.
+
+      \end{block}
+
+    \end{column}
+
+  \end{columns}
+
+  \vspace{0.2cm}
+
+  \begin{itemize}
+    \item Entretanto, modelos de linguagem operam sobre
+          um vocabulário finito, enquanto séries temporais
+          podem assumir valores contínuos.
+  \end{itemize}
+\end{frame}
+
+
+\begin{frame}{Chronos: dados de pré-treinamento e TSMixup}
+
+  \begin{itemize}
+    \item O pré-treinamento utiliza aproximadamente
+          890 mil séries temporais reais, provenientes
+          de 28 conjuntos de dados.
+
+    \item Os dados abrangem diferentes domínios, escalas
+          e frequências de observação.
+
+    \item Para aumentar a diversidade dos padrões, os
+          autores propõem duas estratégias adicionais.
+  \end{itemize}
+
+
+  \begin{block}{TSMixup}
+
+    Combinação convexa de séries reais escalonadas:
+
+    \[
+      \widetilde{y}(t)
+      =
+      \sum_{i=1}^{k}
+      \lambda_i\widetilde{y}^{(i)}(t).
+    \]
+
+    Permite combinar diferentes tendências,
+    periodicidades e padrões de variação.
+
+  \end{block}
+
+
+  \framecite{chronos2024}
+
+\end{frame}
+
+
+\begin{frame}{Chronos: geração de séries com KernelSynth}
+
+  \begin{block}{KernelSynth}
+
+    Geração de séries sintéticas a partir de
+    processos gaussianos:
+
+    \[
+      f(t)\sim\mathcal{GP}(0,k).
+    \]
+
+    Combina diferentes funções kernel para produzir
+    padrões temporais diversificados.
+
+  \end{block}
+
+
+  \begin{alertblock}{Objetivo}
+    Aprender padrões compartilhados entre diferentes
+    séries, permitindo previsões \textit{zero-shot},
+    sem atualização dos parâmetros do modelo.
+  \end{alertblock}
+
+  \framecite{chronos2024}
+
+\end{frame}
+
+
+\begin{frame}{Como avaliar previsões temporais?}
+
+  \centering
+
+  \begin{tikzpicture}[x=0.69cm,y=0.45cm]
+
+    \draw[->] (0,0) -- (12.5,0)
+      node[right] {\scriptsize Tempo};
+
+    \node[anchor=east,font=\scriptsize]
+      at (0,2.3) {Origem 1};
+
+    \node[anchor=east,font=\scriptsize]
+      at (0,1.15) {Origem 2};
+
+    \fill[blue!35] (0.2,2) rectangle (5,2.6);
+    \fill[orange!65] (5,2) rectangle (7.5,2.6);
+
+    \fill[blue!35] (0.2,0.85) rectangle (7.5,1.45);
+    \fill[orange!65] (7.5,0.85) rectangle (10,1.45);
+
+    \node[font=\scriptsize]
+      at (2.65,2.3) {Histórico};
+
+    \node[font=\scriptsize]
+      at (3.85,1.15) {Histórico};
+
+    \node[font=\scriptsize]
+      at (6.25,2.3) {Horizonte $H$};
+
+    \node[font=\scriptsize]
+      at (8.75,1.15) {Horizonte $H$};
+
+  \end{tikzpicture}
+
+  \raggedright
+
+  \begin{itemize}
+    \item \textbf{Protocolo:} respeitar a ordem temporal,
+          utilizando apenas as observações disponíveis
+          antes da origem da previsão.
+
+    \item \textbf{Referência:} a previsão ingênua sazonal
+          (\textit{Seasonal Naive}) repete o último ciclo
+          observado.
+
+    \item \textbf{MASE:} avalia o erro da previsão pontual
+          em relação ao erro ingênuo sazonal no histórico.
+
+    \item \textbf{WQL:} avalia a qualidade dos quantis
+          previstos, estando relacionada ao CRPS.
+  \end{itemize}
+
+  \begin{block}{Avaliação do Chronos}
+    Os últimos $H$ valores de cada série são reservados
+    para teste. Avaliam-se tanto as previsões pontuais
+    quanto as probabilísticas.
+  \end{block}
+
+  \framecite{chronos2024}
+
+\end{frame}
+
+
+\begin{frame}{Além do Chronos original}
+
+  \begin{itemize}
+    \item O \textbf{TimesFM} também é um modelo pré-treinado
+          para previsão de séries temporais.
+
+    \item O trabalho utiliza uma arquitetura do tipo
+          \textit{decoder} com atenção.
+
+    \item A série é organizada em blocos de observações,
+          chamados de \textit{patches}.
+
+    \item O modelo foi avaliado em previsão zero-shot
+          em diferentes conjuntos de dados.\footcite{timesfm2024}
+  \end{itemize}
+
+  \begin{block}{Chronos-2}
+    Amplia a previsão zero-shot para séries multivariadas e tarefas
+    com covariáveis. A atenção em grupo permite compartilhar
+    informação entre séries, variáveis-alvo e covariáveis.\footcite{chronos2025}
+  \end{block}
+
+\end{frame}

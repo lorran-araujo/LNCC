@@ -1,0 +1,78 @@
+\documentclass[9pt]{beamer}
+\usepackage{amsfonts,amsmath,oldgerm}
+\usepackage{amssymb, amsthm,thmtools}	% Teoremas e outras definições matemáticas
+\usepackage{booktabs}
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric}
+
+\usepackage[language=portuguese]{./assets/style/beamerthemeLNCC}
+\usetikzlibrary{shapes.geometric}
+%\usepackage[language=english]{./assets/style/beamerthemeLNCC}
+
+\usepackage{csquotes}
+\usepackage[backend=biber,style=numeric,maxnames=2]{biblatex}
+\addbibresource{bibliografia.bib}
+
+% Mantém as notas abaixo do slide, inclusive em layouts com colunas.
+\newrobustcmd{\mkbibframefootnote}[1]{\footnote[frame]{#1}}
+\newrobustcmd{\mkbibframecredit}[1]{%
+  \begingroup
+  \renewcommand*{\thefootnote}{}%
+  \footnotetext{#1}%
+  \endgroup}
+
+\newbibmacro*{slide:reference}{%
+  \printnames{labelname}%
+  \setunit{\addcomma\space}%
+  \printfield[citetitle]{title}%
+  \setunit{\addcomma\space}%
+  \printfield{year}}
+
+\DeclareCiteCommand{\footcite}[\mkbibframefootnote]
+  {\usebibmacro{prenote}}
+  {\usebibmacro{slide:reference}}
+  {\multicitedelim}
+  {\usebibmacro{postnote}}
+
+\DeclareCiteCommand{\framecite}[\mkbibframecredit]
+  {\usebibmacro{prenote}}
+  {\usebibmacro{slide:reference}}
+  {\multicitedelim}
+  {\usebibmacro{postnote}}
+
+\newcommand{\testcolor}[1]{\colorbox{#1}{\textcolor{#1}{test}}~\texttt{#1}}
+
+\usefonttheme[onlymath]{serif}
+
+\titlebackground*{assets/img/background3}
+
+\newcommand{\hrefcol}[2]{\textcolor{LNCCaltblue}{\href{#1}{#2}}}
+
+\title{Modelos fundacionais para dados tabulares e séries temporais}
+\subtitle{GB-500 - TEMC: Problemas Inversos Computacionalmente Intensivos: Implementação via Técnicas de Inteligência Artificial}
+%#\course{Master's Degree student in Computational Modeling}
+
+\author{
+    \begin{tabular}{l}
+        \\
+        Lorran de Araújo Durães Soares$^{1}$ - \texttt{lorran@posgrad.lncc.br} \\
+    \end{tabular}
+}
+
+\institute[]{\normalsize
+  \inst{1} Laboratório Nacional de Computação Científica (LNCC/MCTI)\\ 
+}
+
+\newcommand{\insertemail}{ 
+}
+
+\begin{document}
+
+\maketitle
+
+\include{tex/text}
+
+\backmatter
+
+\end{document}
