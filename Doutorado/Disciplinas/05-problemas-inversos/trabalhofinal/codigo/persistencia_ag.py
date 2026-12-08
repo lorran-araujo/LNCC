@@ -37,4 +37,9 @@ def carregar_experimento(pasta):
     for resultado in conteudo["resultados"]:
         for chave in ("parametros", "historico_melhor", "historico_medio", "observacoes", "referencia"):
             resultado[chave] = np.asarray(resultado[chave], dtype=float)
+        for chave in ("populacao_inicial", "populacao_final", "custos_populacao_final",
+                      "erro_absoluto_parametros", "erro_relativo_parametros",
+                      "trajetoria_substituto", "trajetoria_numerica_validacao"):
+            if resultado.get(chave) is not None:
+                resultado[chave] = np.asarray(resultado[chave], dtype=float)
     return conteudo

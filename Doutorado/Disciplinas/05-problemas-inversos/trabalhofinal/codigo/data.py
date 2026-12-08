@@ -16,6 +16,7 @@ def gerar_dados_sinteticos(
     metodo="RK45",
     rtol=1e-8,
     atol=1e-10,
+    max_step=np.inf,
 ):
     """
     Gera observações sintéticas de um sistema de EDOs.
@@ -46,6 +47,9 @@ def gerar_dados_sinteticos(
 
     nomes_variaveis : list, optional
         Nomes das variáveis do sistema.
+
+    max_step : float
+        Limite superior para o passo interno do integrador.
 
     Retorna
     -------
@@ -88,6 +92,7 @@ def gerar_dados_sinteticos(
         method=metodo,
         rtol=rtol,
         atol=atol,
+        max_step=max_step,
     )
 
     if not sol.success:
