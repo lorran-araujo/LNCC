@@ -11,7 +11,8 @@ from base_substituto import resolver_contexto
 from mlp_mimo import carregar_mlp, ler_base, prever
 
 
-def avaliar(pasta, dispositivo="cpu", n_tempos=32):
+def carregar_teste(pasta, dispositivo="cpu"):
+    """Prediz somente as trajetórias reservadas para teste no checkpoint."""
     pasta = Path(pasta)
     arquivo = str((pasta / "modelo.pt").resolve())
     _, modelo = carregar_mlp(arquivo, dispositivo)
@@ -20,12 +21,17 @@ def avaliar(pasta, dispositivo="cpu", n_tempos=32):
         raise ValueError("A base informada difere da base associada ao checkpoint.")
     indices = modelo["indices"]["teste"]
     x, y = x[indices], y[indices]
-    contexto = modelo["contexto"]
     previsto = prever(arquivo, x, dispositivo)
-    erros = previsto - y
     if not np.isfinite(previsto).all():
         raise ValueError("A MLP produziu valores não finitos no conjunto de teste.")
 
+    return modelo, np.asarray(indices), x, y, previsto
+
+
+def metricas_teste(modelo, x, y, previsto):
+    """Resume os erros e as violações físicas por população."""
+    contexto = modelo["contexto"]
+    erros = previsto - y
     relatorio = {"n_teste": len(x), "metricas": {}, "diagnostico_fisico": {}}
     for i, nome in enumerate(("presas", "predadores")):
         real, aproximado, erro = y[:, :, i], previsto[:, :, i], erros[:, :, i]
@@ -48,6 +54,16 @@ def avaliar(pasta, dispositivo="cpu", n_tempos=32):
         acima_teto.any(axis=1).sum(),
     )
 
+    return relatorio
+
+
+def avaliar(pasta, dispositivo="cpu", n_tempos=32):
+    pasta = Path(pasta)
+    modelo, indices, x, y, previsto = carregar_teste(pasta, dispositivo)
+    arquivo = str((pasta / "modelo.pt").resolve())
+    contexto = modelo["contexto"]
+    erros = previsto - y
+    relatorio = metricas_teste(modelo, x, y, previsto)
     amostra = x[:max(1, n_tempos)]
     with threadpool_limits(limits=1):
         inicio = perf_counter()
