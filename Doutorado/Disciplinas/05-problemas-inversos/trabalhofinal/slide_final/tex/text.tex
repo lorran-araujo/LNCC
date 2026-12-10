@@ -1,0 +1,832 @@
+\section{O problema}
+
+\begin{frame}{Modelo de Rosenzweig-MacArthur}
+
+  O modelo descreve a evolução das populações de presas \(N(t)\) e predadores \(P(t)\) por meio do sistema de equações abaixo.\slidecite{rosenzweig1963predator}
+
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      \[
+        \left\{
+        \begin{aligned}
+          \dot N &= rN\left(1-\frac{N}{K}\right)
+                    -\frac{aNP}{1+ahN}, \\[0.3cm]
+          \dot P &= e\frac{aNP}{1+ahN}-mP.
+        \end{aligned}
+        \right.
+      \]
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \small
+      \begin{itemize}
+        \item $r$: taxa de crescimento das presas;
+        \item $K$: capacidade de suporte;
+        \item $a$: taxa de ataque;
+        \item $h$: tempo de manipulação da presa;
+        \item $e$: eficiência de conversão;
+        \item $m$: taxa de mortalidade dos predadores.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+\end{frame}
+
+\begin{frame}{O problema inverso}
+
+  Dadas as observações de presas \(N_i^{\mathrm{obs}}\) e
+  predadores \(P_i^{\mathrm{obs}}\) nos instantes \(t_i\),
+  queremos estimar os seis parâmetros
+  \(\theta=(r,K,a,h,e,m)\).
+
+  Para cada candidato \(\theta\), resolvemos o sistema com as
+  condições iniciais conhecidas e comparamos as trajetórias
+  calculadas com as observações nos mesmos instantes.
+
+  \begin{block}{Função de custo usada para avaliar os candidatos}
+    \[
+      J(\theta)=\frac{1}{2n}\sum_{i=1}^{n}
+      \left[
+        \left(\frac{N_\theta(t_i)-N_i^{\mathrm{obs}}}{A_N}\right)^2+
+        \left(\frac{P_\theta(t_i)-P_i^{\mathrm{obs}}}{A_P}\right)^2
+      \right].
+    \]
+    \(n\) é o número de instantes observados. \(A_N\) e \(A_P\)
+    são as amplitudes observadas das duas populações, calculadas
+    como máximo menos mínimo. Menor \(J\) indica melhor aptidão.
+  \end{block}
+
+\end{frame}
+
+\begin{frame}{Geração dos dados sintéticos}
+
+  \begin{itemize}
+  
+  \item Integramos o modelo de Rosenzweig-MacArthur com os parâmetros de referência e as condições iniciais \(N(0)=40\) e \(P(0)=10\).
+  Usamos o método explícito de Runge-Kutta de ordem 8.
+  
+  \item \textbf{Malha de integração.} Em \([0,30]\), o modelo ajusta
+  o passo interno pela estimativa de erro local, com
+  \(\mathrm{rtol}=10^{-11}\) e \(\mathrm{atol}=10^{-13}\).
+  A malha interna é, portanto, não uniforme.
+    
+  \item A solução é avaliada em 50 instantes uniformes de observação.
+  \end{itemize}
+  
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.30\textwidth}
+      \centering
+      \small
+      \begin{tabular}{cc}
+        \toprule
+        Parâmetro & Referência \\
+        \midrule
+        \(r\) & \(1\) \\
+        \(K\) & \(100\) \\
+        \(a\) & \(0{,}05\) \\
+        \(h\) & \(0{,}2\) \\
+        \(e\) & \(0{,}5\) \\
+        \(m\) & \(0{,}5\) \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.67\textwidth}
+      \centering
+      \includegraphics[width=\linewidth,height=0.60\textheight,
+                       keepaspectratio]{imgs/dados_atualizados.png}
+
+      \scriptsize Exemplo após adicionar ruído gaussiano de \(2\%\).
+    \end{column}
+  \end{columns}
+
+  
+\end{frame}
+
+\begin{frame}{Protocolo experimental}
+
+  \textbf{Perturbação das observações:}
+
+  \[
+    X_i^{\mathrm{obs}}=X_{\theta^*}(t_i)+\varepsilon_i,
+    \qquad
+    \varepsilon_i\sim\mathcal{N}(0,\sigma_X^2),
+  \]
+
+  \[
+    \sigma_X=\delta A_X^*,
+    \qquad \delta\in\{0;\,0{,}02;\,0{,}05\},
+  \]
+
+  onde $X\in\{N,P\}$ e $A_X^*$ é a amplitude da
+  trajetória original, sem ruído.
+
+  \vspace{0.3cm}
+
+  \textbf{Distribuição dos experimentos:}
+
+  \begin{table}
+    \centering
+    \begin{tabular}{c|c|c|c}
+      \hline
+      Ruído & Realizações & Calibrações por realização & Total \\
+      \hline
+      $0\%$ & 1 & 30 & 30 \\
+      $2\%$ & 3 & 30 & 90 \\
+      $5\%$ & 3 & 30 & 90 \\
+      \hline
+      \textbf{Total} & \textbf{7} & -- & \textbf{210} \\
+      \hline
+    \end{tabular}
+  \end{table}
+
+  O protocolo permite avaliar a influência do ruído nas
+  observações e da natureza estocástica do algoritmo genético.
+
+\end{frame}
+
+\section{Metodologia}
+
+\begin{frame}{Algoritmo Genético}
+
+  \begin{figure}
+    \centering
+    \includegraphics[width=0.65\textwidth]{imgs/GA.png}
+    \caption{Visão geral do processo de calibração com algoritmo genético. Fonte: Imagem gerada via ChatGPT.}
+  \end{figure}
+
+\end{frame}
+
+\begin{frame}{Configurações utilizadas (AG)}
+
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.12}
+
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & \textbf{AG1} & \textbf{AG2} \\
+    \midrule
+    Cruzamento & \(\mathrm{BLX}\text{-}\alpha\) & \(\mathrm{BLX}\text{-}\alpha\) \\
+    Probabilidade de cruzamento & \(90\%\) & \(100\%\) \\
+    Expansão \(\alpha\) & \(0{,}25\) & \(0{,}50\) \\
+    Tipo de mutação & Gaussiana & De potência \\
+    Probabilidade de mutação por gene & \(25\%\) & \(10\%\) \\
+    Parâmetro da mutação & \(\sigma_j=0{,}05(U_j-L_j)\) & Parâmetro de potência \(0{,}1\) \\
+    Correção dos limites & Truncamento & Reflexão \\
+    Indivíduos de elite & \(3\) & \(20\) \\
+    \bottomrule
+  \end{tabular}
+
+  \medskip
+  \raggedright
+  \textbf{Em comum.} População de 100 indivíduos, inicialização
+  por hipercubo latino, torneio de 3 e até 150 gerações.
+  A busca também para após 50 gerações sem melhoria superior
+  a \(10^{-8}\).
+
+\end{frame}
+
+\begin{frame}{Enxame de Partículas}
+
+  \begin{figure}
+    \centering
+    \includegraphics[width=0.65\textwidth]{imgs/PSO.png}
+    \caption{Visão geral do processo de calibração por enxame de partículas. Fonte: Imagem gerada via ChatGPT.}
+  \end{figure}
+
+\end{frame}
+
+\begin{frame}{Configurações utilizadas (PSO)}
+
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+      & \textbf{PSO1} & \textbf{PSO2} \\
+    \midrule
+    Inércia \(w\) & Constante, \(0{,}72984\) & Decresce linearmente de \(0{,}75\) a \(0{,}40\) \\
+    Coeficiente cognitivo \(c_1\) & \(1{,}49618\) & \(2{,}00\) \\
+    Coeficiente social \(c_2\) & \(1{,}49618\) & \(2{,}00\) \\
+    \bottomrule
+  \end{tabular}
+
+  \medskip
+  \raggedright
+  \textbf{Referências das configurações.}
+  PSO1: coeficientes de constrição de Clerc e Kennedy.\slidecite{clerc2002pso}
+  PSO2: inércia linear e coeficientes de Zhang et al.\slidecite{zhang2013pso}
+
+  \smallskip
+  \textbf{Em comum.} Enxame de 20 partículas, posições iniciais
+  amostradas uniformemente nos limites e velocidade máxima
+  por coordenada de \(0{,}30(U_j-L_j)\).
+
+  \smallskip
+  \textbf{Parada.} Até 604 iterações, totalizando no máximo
+  \(12\,100\) avaliações do custo com a inicialização.
+  A busca também para após \(4\,000\) avaliações sem melhoria
+  superior a \(10^{-8}\).
+
+\end{frame}
+
+\section{Resultados}
+
+\begin{frame}{Desempenho quantitativo: custo final}
+
+  \small
+  Cada célula mostra a \textbf{mediana do custo final \(J\)}
+  entre as execuções. O custo é o erro quadrático médio em
+  relação às observações, com os resíduos normalizados pela
+  amplitude observada de cada população.
+
+  \medskip
+  {\centering
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{@{}lcccc@{}}
+      \toprule
+      Ruído & \textbf{AG1} & \textbf{AG2} & \textbf{PSO1} & \textbf{PSO2} \\
+      \midrule
+      0\% & \(4{,}02\times 10^{-4}\) & \(8{,}65\times 10^{-4}\) & \(4{,}11\times 10^{-5}\) & \(2{,}71\times 10^{-4}\) \\
+      2\% & \(7{,}44\times 10^{-4}\) & \(1{,}20\times 10^{-3}\) & \(4{,}70\times 10^{-4}\) & \(7{,}39\times 10^{-4}\) \\
+      5\% & \(2{,}84\times 10^{-3}\) & \(3{,}30\times 10^{-3}\) & \(2{,}56\times 10^{-3}\) & \(2{,}82\times 10^{-3}\) \\
+      \bottomrule
+    \end{tabular}\par}
+
+  \begin{block}{Resultado principal}
+    O PSO1 obteve o menor custo mediano nos três níveis
+    de ruído. Sem ruído, chegou a \(4{,}11\times10^{-5}\).
+  \end{block}
+
+  \scriptsize Medianas de 30 execuções sem ruído e de 90 por nível ruidoso.
+
+\end{frame}
+
+
+\begin{frame}{Desempenho quantitativo: erro de ajuste}
+
+  \small
+  Cada célula mostra o \textbf{NRMSE médio em relação à
+  trajetória limpa}. Em cada execução, normalizamos os resíduos
+  pela amplitude de referência de cada população e calculamos
+  a raiz do erro quadrático médio conjunto.
+
+  \medskip
+  {\centering
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{@{}lcccc@{}}
+      \toprule
+      Ruído & \textbf{AG1} & \textbf{AG2} & \textbf{PSO1} & \textbf{PSO2} \\
+      \midrule
+      0\% & 1,91\% & 2,99\% & \textbf{0,89\%} & 1,80\% \\
+      2\% & 1,93\% & 3,11\% & \textbf{1,11\%} & 2,06\% \\
+      5\% & 2,42\% & 3,22\% & \textbf{1,89\%} & 2,49\% \\
+      \bottomrule
+    \end{tabular}\par}
+
+  \begin{block}{Resultado principal}
+    O PSO1 apresentou o menor erro médio de ajuste nos três
+    níveis de ruído. A diferença entre os métodos diminuiu
+    no cenário com \(5\%\) de ruído.
+  \end{block}
+
+  \scriptsize Médias de 30 execuções sem ruído e de 90 por nível ruidoso.
+
+\end{frame}
+
+\begin{frame}{Reconstrução das trajetórias de presas}
+
+  \centering
+  \small Realização 1, com \(5\%\) de ruído e 30 execuções por método.
+
+  \medskip
+  \includegraphics[width=\linewidth,height=0.95\textheight,
+                   keepaspectratio]{imgs/ajuste_comparado_presas_ruido05_r01.pdf}
+
+\end{frame}
+
+\begin{frame}{Reconstrução das trajetórias de predadores}
+
+  \centering
+  \small Realização 1, com \(5\%\) de ruído e 30 execuções por método.
+
+  \medskip
+  \includegraphics[width=\linewidth,height=0.73\textheight,
+                   keepaspectratio]{imgs/ajuste_comparado_predadores_ruido05_r01.pdf}
+
+\end{frame}
+
+\begin{frame}{Previsão fora da janela de calibração}
+
+  \centering
+  \small NRMSE mediano no horizonte \(30<t\leq60\).
+  A calibração usa dados de \(0\leq t\leq30\).
+
+  \smallskip
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    Ruído & \textbf{AG1} & \textbf{AG2} & \textbf{PSO1} & \textbf{PSO2} \\
+    \midrule
+    \(0\%\) & 1,29\% & 2,22\% & \textbf{0,38\%} & 0,89\% \\
+    \(2\%\) & 1,34\% & 1,82\% & \textbf{0,57\%} & 1,15\% \\
+    \(5\%\) & 1,87\% & 2,10\% & \textbf{1,15\%} & 1,40\% \\
+    \bottomrule
+  \end{tabular}
+
+  \smallskip
+  \includegraphics[width=\linewidth,height=0.48\textheight,
+                   keepaspectratio]{imgs/previsao_exemplo_ruido00_r01.pdf}
+
+  \scriptsize Realização 1 sem ruído. Para cada método, o gráfico
+  usa o vetor de menor custo na calibração.
+
+\end{frame}
+
+\begin{frame}{Desempenho quantitativo: recuperação dos parâmetros}
+
+  \small
+  Cada célula mostra o erro relativo absoluto médio dos seis
+  parâmetros. Entre parênteses, o número de execuções em que
+  todos os seis erros relativos foram de até \(10\%\).
+
+  \medskip
+  {\centering
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{@{}lcccc@{}}
+      \toprule
+      Ruído & \textbf{AG1} & \textbf{AG2} & \textbf{PSO1} & \textbf{PSO2} \\
+      \midrule
+      \(0\%\) & 23,9\% (1/30) & 28,7\% (1/30) & \textbf{12,4\% (5/30)} & 23,3\% (2/30) \\
+      \(2\%\) & 23,3\% (2/90) & 32,4\% (3/90) & \textbf{13,2\% (20/90)} & 25,1\% (5/90) \\
+      \(5\%\) & 25,3\% (0/90) & 31,3\% (1/90) & \textbf{15,8\% (19/90)} & 25,4\% (3/90) \\
+      \midrule
+      \textbf{Total de sucessos} & \textbf{3/210} & \textbf{5/210} & \textbf{44/210} & \textbf{10/210} \\
+      \bottomrule
+    \end{tabular}\par}
+
+  \begin{block}{Resultado principal}
+    O PSO1 teve o menor erro médio nos três níveis de ruído.
+    A recuperação dos seis parâmetros dentro da tolerância
+    ocorreu em menos de um quarto das execuções em cada nível.
+  \end{block}
+
+\end{frame}
+
+\begin{frame}{Quais parâmetros foram recuperados com maior precisão?}
+  \centering
+  \small Erro relativo absoluto médio por parâmetro (\%).
+  O menor erro de cada linha está em negrito.
+
+  \includegraphics[width=\linewidth,height=0.68\textheight,
+                   keepaspectratio]{imgs/erro_parametrico_por_metodo.pdf}
+
+  \smallskip
+  \small Em todos os métodos e níveis de ruído, \(r\) teve o menor
+  erro e \(h\), o maior.
+\end{frame}
+
+\begin{frame}{Estimativas sem ruído: AG1 e AG2}
+
+  \centering
+  \small Realização 1. Cada ângulo indica uma execução. O raio é a razão entre a estimativa e o valor de referência.
+
+  \smallskip
+  \makebox[0.43\linewidth]{\textbf{AG1}}\hspace{0.02\linewidth}
+  \makebox[0.43\linewidth]{\textbf{AG2}}\par
+
+  \includegraphics[width=0.43\linewidth,height=0.68\textheight,
+                   keepaspectratio]{imgs/ag1circ.png}
+  \hspace{0.02\linewidth}
+  \includegraphics[width=0.43\linewidth,height=0.68\textheight,
+                   keepaspectratio]{imgs/ag2circ.png}
+
+  \smallskip
+  \small Círculo tracejado: valor de referência (raio 1).
+  Faixa cinza: tolerância de \(\pm 10\%\).
+
+\end{frame}
+
+\begin{frame}{Estimativas sem ruído: PSO1 e PSO2}
+
+  \centering
+  \small Realização 1. Cada ângulo indica uma execução.
+  O raio é a razão entre a estimativa e o valor de referência.
+
+  \smallskip
+  \makebox[0.43\linewidth]{\textbf{PSO1}}\hspace{0.02\linewidth}
+  \makebox[0.43\linewidth]{\textbf{PSO2}}\par
+
+  \includegraphics[width=0.43\linewidth,height=0.68\textheight,
+                   keepaspectratio]{imgs/pso1circ.png}
+  \hspace{0.02\linewidth}
+  \includegraphics[width=0.43\linewidth,height=0.68\textheight,
+                   keepaspectratio]{imgs/pso2circ.png}
+
+  \smallskip
+  \small Círculo tracejado: valor de referência (raio 1).
+  Faixa cinza: tolerância de \(\pm 10\%\).
+
+\end{frame}
+
+\begin{frame}{Convergência do melhor custo}
+
+  \centering
+  \small Realização 1, com \(5\%\) de ruído e 30 execuções por método.
+
+  \medskip
+  \includegraphics[width=\linewidth,height=0.68\textheight,
+                   keepaspectratio]{imgs/convergencia_comparada_melhor_ruido05_r01.pdf}
+
+  \smallskip
+  \small Linhas finas mostram as execuções. A mediana e os quartis usam
+  as execuções que chegaram a cada número de avaliações.
+
+\end{frame}
+
+\begin{frame}{Custo computacional e paradas antecipadas}
+
+  \small
+  Uma parada é antecipada quando a busca termina por
+  estagnação antes do limite de gerações ou iterações.
+
+  \medskip
+  {\centering
+    \renewcommand{\arraystretch}{1.0}
+    \begin{tabular}{@{}lcccc@{}}
+      \toprule
+      & \textbf{AG1} & \textbf{AG2} & \textbf{PSO1} & \textbf{PSO2} \\
+      \midrule
+      0\% & 8/30 & 0/30 & 0/30 & 0/30 \\
+      2\% & 26/90 & 1/90 & 0/90 & 0/90 \\
+      5\% & 15/90 & 1/90 & 0/90 & 1/90 \\
+      \midrule
+      \textbf{Total de paradas} & 49/210 & 2/210 & 0/210 & 1/210 \\
+      Avaliações médias & 14\,076 & 12\,042 & 12\,100 & 12\,096 \\
+      Teto de avaliações & 14\,650 & 12\,100 & 12\,100 & 12\,100 \\
+      \midrule
+      Tempo serial estimado & 9\,h 14\,min & 9\,h 28\,min & 11\,h 10\,min & 9\,h 18\,min \\
+      32 núcleos, tempo ideal & 17\,min 19\,s & 17\,min 45\,s & 20\,min 56\,s & 17\,min 26\,s \\
+      32 núcleos, tempo medido & --- & 18\,min 31\,s & 21\,min 44\,s & 18\,min 08\,s \\
+      \bottomrule
+    \end{tabular}\par}
+
+  \scriptsize Tempos para 210 calibrações por método.
+  O serial estimado soma os tempos individuais. O ideal com
+  32 núcleos divide essa soma por 32. O tempo medido do AG1
+  está indisponível.
+
+\end{frame}
+
+\section{Discussões}
+
+\begin{frame}{Os dados permitem distinguir os parâmetros?}
+
+  Mesmo sem ruído, algumas execuções reconstruíram bem as
+  trajetórias com parâmetros distantes dos valores verdadeiros.
+
+  \begin{block}{Hipótese}
+    Diferentes combinações de parâmetros podem produzir
+    trajetórias semelhantes nos instantes observados.
+    Se isso ocorrer, recuperar os seis parâmetros com
+    precisão pode ser difícil nas condições do experimento.
+  \end{block}
+
+\end{frame}
+
+
+\begin{frame}{Corrigir um parâmetro pode piorar o ajuste}
+
+  Em cada calibração, identificamos o parâmetro com maior erro
+  relativo e o substituímos pelo valor verdadeiro. Mantivemos
+  os outros cinco parâmetros e recalculamos o custo \(J\).
+
+  \begin{block}{Exemplo: AG1, ruído de \(2\%\), realização 2}
+    O parâmetro \(h\) tinha erro relativo de \(99{,}6\%\).
+    Corrigir apenas \(h\) aumentou o custo em cerca de 95 vezes.
+    \[
+      \underbrace{J(\widehat{\theta})=0{,}001044}_{\text{ajuste original}}
+      \qquad\longrightarrow\qquad
+      \underbrace{J(\widehat{\theta}_{h\leftarrow h^*})=0{,}099675}
+                 _{\text{com }h\text{ verdadeiro}}.
+    \]
+  \end{block}
+
+  \begin{itemize}
+    \item Nas 840 calibrações, corrigir isoladamente o parâmetro
+          de maior erro aumentou \(J\).
+    \item O resultado é compatível com compensações entre
+          parâmetros nas soluções ajustadas.
+  \end{itemize}
+
+\end{frame}
+
+
+% \begin{frame}{Maiores correlações entre parâmetros estimados}
+
+%   \centering
+%   \small Dois pares de maior \(|\rho|\) de Pearson em cada método.
+%   Realização 1, com \(5\%\) de ruído e 30 estimativas por método.
+
+%   \medskip
+%   \renewcommand{\arraystretch}{1.2}
+%   \begin{tabular}{@{}lcccc@{}}
+%     \toprule
+%     Método & 1º par & \(\rho\) & 2º par & \(\rho\) \\
+%     \midrule
+%       AG1 & \((K,h)\) & \(-0{,}976\) & \((h,m)\) & \(0{,}972\) \\
+%       AG2 & \((r,a)\) & \(0{,}942\) & \((h,m)\) & \(0{,}940\) \\
+%       PSO1 & \((e,m)\) & \(0{,}996\) & \((h,m)\) & \(0{,}968\) \\
+%       PSO2 & \((e,m)\) & \(0{,}988\) & \((r,a)\) & \(0{,}962\) \\
+%     \bottomrule
+%   \end{tabular}
+
+%   \medskip
+%   \raggedright
+%   Nos dois PSOs, \(e\) e \(m\) formam o par mais correlacionado.
+%   O par mais forte foi \((K,h)\) no AG1 e \((r,a)\) no AG2.
+%   As associações indicam quais pares vale investigar em conjunto.
+
+% \end{frame}
+
+\begin{frame}{Teste de compensação: fixar e recalibrar}
+
+  Para testar a compensação sem o efeito do ruído, usamos
+  a realização com \(0\%\) de ruído. Selecionamos os pares
+  \((h,m)\) e \((e,m)\), fortemente correlacionados nesse
+  cenário para AG2 e PSO2. Fixamos \(h\) ou \(e\) em cada teste.
+
+  \begin{enumerate}
+    \item \textbf{Impor o erro.} Fixamos um parâmetro em
+          \(\theta_j^\ast(1+d)\), com
+          \(d\in\{-30\%,-15\%,15\%,30\%\}\).
+    \item \textbf{Medir o custo antes.} Mantemos os outros
+          cinco parâmetros nos valores verdadeiros.
+    \item \textbf{Recalibrar.} Com o parâmetro imposto fixo,
+          usamos PSO2 para buscar os outros cinco valores e
+          registramos o menor \(J\) entre três sementes.
+  \end{enumerate}
+
+  \begin{block}{Controle livre}
+    Recalibramos também os seis parâmetros livres com as
+    mesmas sementes e o mesmo teto de 1\,320 avaliações
+    por rodada.
+  \end{block}
+
+\end{frame}
+
+\begin{frame}{Quanto do ajuste os outros parâmetros recuperam?}
+
+  \centering
+  \small Custo antes e depois de recalibrar os cinco parâmetros livres.
+
+  \medskip
+  \includegraphics[width=\linewidth,height=0.67\textheight,
+                   keepaspectratio]{imgs/perfil_identificabilidade.png}
+
+  \smallskip
+  \small Nos oito casos, a recalibração reduziu \(J\) entre
+  \(75{,}7\%\) e \(99{,}7\%\). As barras mostram a faixa
+  de custos entre as três sementes.
+
+\end{frame}
+
+% \begin{frame}{Exemplo de compensação: \(e\) fixado abaixo do real}
+
+%   Fixamos \(e\) \(15\%\) abaixo do valor verdadeiro.
+%   Na melhor recalibração, \(m\) ficou \(8{,}4\%\) abaixo
+%   da referência e \(h\), \(13{,}7\%\) abaixo.
+
+%   \[
+%     \underbrace{J=0{,}0365}_{\text{antes da recalibração}}
+%     \qquad\longrightarrow\qquad
+%     \underbrace{J=0{,}000115}_{\text{após a recalibração}}.
+%   \]
+
+%   O RMS normalizado caiu para cerca de \(1{,}07\%\).
+%   Nesse caso, o ajuste ficou próximo do limiar de \(1\%\)
+%   mesmo com \(e\) fixado \(15\%\) abaixo da referência.
+
+%   \begin{block}{Alcance do resultado}
+%     Nenhum dos oito casos ficou abaixo do limiar de \(1\%\).
+%     O perfil mostra os melhores custos encontrados com o
+%     orçamento usado. Ele fornece evidência de compensação
+%     parcial nas condições do teste.
+%   \end{block}
+
+% \end{frame}
+
+% \begin{frame}{Sensibilidade das trajetórias e compensação de \(h\)}
+
+%   \small
+%   \begin{itemize}
+%     \item \textbf{Sensibilidade local.} Variamos um parâmetro
+%           em \(\pm1\%\) em torno do valor verdadeiro. Medimos o
+%           RMS da meia diferença entre as trajetórias, normalizado
+%           pela amplitude de cada população.
+%     \item \textbf{Compensação individual.} Com \(h\) fixado em
+%           \(+30\%\), minimizamos \(J\) nos limites de busca
+%           liberando um parâmetro por vez. Os demais ficaram
+%           nos valores verdadeiros.
+%   \end{itemize}
+
+%   {\centering
+%     \renewcommand{\arraystretch}{1.12}
+%     \begin{tabular}{@{}lrrrrrr@{}}
+%       \toprule
+%       & \(r\) & \(K\) & \(a\) & \(h\) & \(e\) & \(m\) \\
+%       \midrule
+%       Efeito RMS nas presas (\%) & 0,51 & 0,53 & 1,06 & 0,48 & 1,28 & 0,96 \\
+%       Efeito RMS nos predadores (\%) & 1,16 & 0,70 & 1,00 & 0,42 & 1,06 & 0,62 \\
+%       Redução de \(J\) ao liberar um parâmetro (\%) & 0,01 & 14,5 & 49,8 & --- & 47,6 & 6,1 \\
+%       \bottomrule
+%     \end{tabular}\par}
+
+%   \begin{block}{O que o teste mostrou?}
+%     \(h\) teve o menor efeito local nas duas populações.
+%     Com \(h\) fixado, \(a\) e \(e\) recuperaram mais do ajuste
+%     individualmente. A redução foi de \(97{,}4\%\) quando
+%     os cinco parâmetros ficaram livres.
+%   \end{block}
+
+% \end{frame}
+
+\begin{frame}{Como o SHAP é calculado neste teste?}
+
+  Seja $\hat{\theta}$ o vetor de parâmetros obtido pela calibração.
+
+  \begin{enumerate}
+    \item \textbf{Referência:} calcular o custo médio de oito vetores
+          próximos dos parâmetros verdadeiros.
+
+    \item \textbf{Substituição progressiva:} substituir, um a um,
+          os parâmetros dos vetores de referência pelos valores de
+          $\hat{\theta}$, recalculando o custo médio a cada etapa.
+
+    \item \textbf{Contribuição marginal:} medir a variação do custo
+          médio provocada pela introdução de cada parâmetro.
+
+    \item \textbf{Valor SHAP:} calcular a média das contribuições
+          marginais de cada parâmetro considerando todas as possíveis
+          ordens de substituição.
+  \end{enumerate}
+
+  \[
+    J(\hat{\theta}) =
+    \underbrace{\mathbb{E}_{\mathrm{ref}}[J]}_{\text{custo médio da referência}}
+    + \sum_{j=1}^{6}\phi_j.
+  \]
+
+  \begin{itemize}
+    \item $\phi_j>0$: para aumentar o custo.
+    \item $\phi_j<0$: contribuição para reduzir o custo.
+  \end{itemize}
+
+\end{frame}
+
+\begin{frame}{SHAP e compensação entre parâmetros}
+
+  Utilizamos os mesmos oito vetores de referência antes e
+  depois da recalibração, permitindo comparar diretamente
+  os valores SHAP.
+
+  \begin{itemize}
+    \item O parâmetro fixado mantém o mesmo valor antes e
+          depois da recalibração.
+
+    \item Os demais parâmetros podem assumir novos valores
+          durante a otimização.
+
+    \item Como a contribuição marginal de um parâmetro depende
+          dos demais, seu valor SHAP pode mudar mesmo quando
+          seu valor paramétrico permanece constante.
+  \end{itemize}
+
+  \begin{block}{Objetivo da análise}
+    Investigar se os demais parâmetros conseguem compensar
+    o efeito de um parâmetro fixado longe do valor verdadeiro,
+    preservando a qualidade do ajuste às observações.
+  \end{block}
+
+\end{frame}
+
+\begin{frame}{Como interpretar o SHAP neste teste?}
+
+  Usamos a mesma referência antes e depois da recalibração:
+  oito vetores próximos dos parâmetros verdadeiros. O SHAP
+  compara custos de vetores híbridos que combinam valores
+  da estimativa com valores dessa referência.
+
+  \[
+    J(\theta)=
+    \underbrace{\mathbb{E}_{\mathrm{ref}}[J]}_{\text{custo médio da referência}}
+    + \sum_{j=1}^{6}\phi_j.
+  \]
+
+  \begin{itemize}
+    \item \(\phi_j>0\) contribui para elevar o custo em relação
+          à referência. \(\phi_j<0\) contribui para reduzi-lo.
+    \item O parâmetro fixado mantém o mesmo valor nos vetores
+          antes e depois, mas sua contribuição pode mudar
+          quando os demais parâmetros mudam.
+  \end{itemize}
+
+\end{frame}
+
+\begin{frame}{SHAP antes e depois da recalibração}
+
+  \centering
+  \small Exemplos com \(h\) e \(e\) fixados \(30\%\) acima
+  do valor verdadeiro, em testes separados.
+
+  \medskip
+  \includegraphics[width=\linewidth,height=0.66\textheight,
+                   keepaspectratio]{imgs/shap_recalibracao_identificabilidade.png}
+
+  \smallskip
+  \small \(h\) ainda contribui para elevar \(J\) após a recalibração.
+  Para \(e\), a contribuição muda de sinal.
+
+\end{frame}
+
+
+% \begin{frame}{O parâmetro fixado ainda eleva o custo?}
+
+%   \small Com a mesma referência SHAP, a contribuição do parâmetro
+%   fixado diminuiu em todos os oito casos. Em três, ela continuou
+%   positiva após a recalibração.
+
+%   \medskip
+%   {\centering
+%     \renewcommand{\arraystretch}{1.2}
+%     \begin{tabular}{@{}lrr@{}}
+%       \toprule
+%       Parâmetro e erro imposto & SHAP antes & SHAP depois \\
+%       \midrule
+%       \(h\), \(+15\%\) & \(+0{,}00507\) & \(+0{,}00055\) \\
+%       \(h\), \(+30\%\) & \(+0{,}02256\) & \(+0{,}01234\) \\
+%       \(e\), \(-30\%\) & \(+0{,}17232\) & \(+0{,}05163\) \\
+%       \(e\), \(-15\%\) & \(+0{,}03139\) & \(-0{,}00077\) \\
+%       \bottomrule
+%     \end{tabular}\par}
+
+%   \begin{block}{Como interpretar a mudança de sinal?}
+%     No caso de \(e\) a \(-15\%\), o valor fixado é o mesmo
+%     nas duas etapas. O que muda é sua contribuição média
+%     para \(J\) nas combinações com os demais parâmetros.
+%     O sinal é relativo à referência SHAP.
+%   \end{block}
+
+% \end{frame}
+
+\begin{frame}{Há indícios de dificuldade de identificabilidade?}
+
+  \begin{itemize}
+    \item \textbf{Correção isolada.} Substituir apenas o parâmetro
+          de maior erro pelo valor verdadeiro aumentou \(J\)
+          nas 840 calibrações.
+    \item \textbf{Compensação.} Ao fixar \(h\) ou \(e\) fora
+          do valor verdadeiro, recalibrar os cinco parâmetros
+          livres reduziu \(J\) em todos os oito testes.
+    \item \textbf{SHAP.} A contribuição do parâmetro fixado
+          para \(J\) diminuiu após a recalibração nos oito casos,
+          embora o valor imposto tenha sido mantido.
+    \item \textbf{Alcance do teste.} A compensação observada foi
+          conjunta. Para medir a compensação de um par correlacionado,
+          seria preciso recalibrar apenas o parceiro do parâmetro fixado.
+  \end{itemize}
+
+\end{frame}
+
+\section{Conclusões}
+
+\begin{frame}{Conclusões}
+
+  \small
+  \begin{itemize}
+    \item \textbf{Ajuste e previsão.} O PSO1 obteve o menor
+          custo mediano, o menor NRMSE médio de ajuste e o
+          menor NRMSE mediano na extrapolação até \(t=60\)
+          nos três níveis de ruído.
+    \item \textbf{Recuperação.} Mesmo no PSO1, apenas 44 de
+          210 execuções recuperaram os seis parâmetros com
+          erro de até \(10\%\). Em todos os métodos, \(r\) foi
+          o mais preciso e \(h\), o menos preciso.
+    \item \textbf{Compensação.} Com \(h\) ou \(e\) fixado fora
+          do valor verdadeiro, recalibrar os outros cinco
+          parâmetros reduziu \(J\) entre \(75{,}7\%\) e
+          \(99{,}7\%\) nos oito testes sem ruído.
+    \item \textbf{SHAP.} A contribuição do parâmetro fixado
+          para \(J\) diminuiu nos oito testes e permaneceu
+          positiva em três, em relação à referência SHAP.
+  \end{itemize}
+
+  \begin{block}{Implicação para o problema inverso}
+    Trajetórias bem ajustadas podem ser compatíveis com
+    parâmetros distantes dos valores verdadeiros. Os testes
+    sustentam a hipótese de compensação entre parâmetros.
+    Assim, a qualidade do ajuste, por si só, é insuficiente
+    para estabelecer conclusões causais sobre os mecanismos
+    do sistema.
+  \end{block}
+
+\end{frame}
