@@ -316,29 +316,52 @@
 
 \end{frame}
 
-\begin{frame}{Previsão fora da janela de calibração}
+\begin{frame}{PSO1: previsão do primeiro pico de predadores}
 
   \centering
-  \small NRMSE mediano no horizonte \(30<t\leq60\).
-  A calibração usa dados de \(0\leq t\leq30\).
+  \small Ensaio sem ruído. Calibração com as duas populações em
+  7 instantes até \(t=3{,}67\), antes do pico.
 
   \smallskip
-  \begin{tabular}{@{}lcccc@{}}
+  \begin{tabular}{@{}lrrr@{}}
     \toprule
-    Ruído & \textbf{AG1} & \textbf{AG2} & \textbf{PSO1} & \textbf{PSO2} \\
+    & Referência & Mediana prevista & Erro mediano \\
     \midrule
-    \(0\%\) & 1,29\% & 2,22\% & \textbf{0,38\%} & 0,89\% \\
-    \(2\%\) & 1,34\% & 1,82\% & \textbf{0,57\%} & 1,15\% \\
-    \(5\%\) & 1,87\% & 2,10\% & \textbf{1,15\%} & 1,40\% \\
+    Tempo do pico & \(4{,}54\) & \(4{,}51\) & \(0{,}18\) \\
+    Altura do pico & \(27{,}69\) & \(28{,}29\) & \(3{,}04\%\) \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}\par
 
   \smallskip
-  \includegraphics[width=\linewidth,height=0.48\textheight,
-                   keepaspectratio]{imgs/previsao_exemplo_ruido00_r01.pdf}
+  \includegraphics[width=\linewidth,height=0.49\textheight,
+                   keepaspectratio]{imgs/previsao_primeiro_pico_pso1.pdf}\par
 
-  \scriptsize Realização 1 sem ruído. Para cada método, o gráfico
-  usa o vetor de menor custo na calibração.
+  \small 30 de 30 execuções previram um pico entre o corte e \(t=10\).
+
+\end{frame}
+
+
+\begin{frame}{PSO1: previsão do primeiro pico com \(5\%\) de ruído}
+
+  \centering
+  \small Realização 1 com ruído gaussiano. Calibração com as duas populações em
+  7 instantes até \(t=3{,}67\), antes do pico.
+
+  \smallskip
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    & Referência & Mediana prevista & Erro mediano \\
+    \midrule
+    Tempo do pico & \(4{,}54\) & \(4{,}67\) & \(0{,}20\) \\
+    Altura do pico & \(27{,}69\) & \(29{,}27\) & \(5{,}73\%\) \\
+    \bottomrule
+  \end{tabular}\par
+
+  \smallskip
+  \includegraphics[width=\linewidth,height=0.49\textheight,
+                   keepaspectratio]{imgs/previsao_primeiro_pico_pso1_ruido05.pdf}\par
+
+  \small 30 de 30 execuções previram um pico entre o corte e \(t=10\).
 
 \end{frame}
 
@@ -683,54 +706,56 @@
 
 \end{frame}
 
-\begin{frame}{SHAP e compensação entre parâmetros}
+% \begin{frame}{SHAP e compensação entre parâmetros}
 
-  Utilizamos os mesmos oito vetores de referência antes e
-  depois da recalibração, permitindo comparar diretamente
-  os valores SHAP.
+%   Utilizamos os mesmos oito vetores de referência antes e
+%   depois da recalibração, permitindo comparar diretamente
+%   os valores SHAP.
 
-  \begin{itemize}
-    \item O parâmetro fixado mantém o mesmo valor antes e
-          depois da recalibração.
+%   \begin{itemize}
+%     \item O parâmetro fixado mantém o mesmo valor antes e
+%           depois da recalibração.
 
-    \item Os demais parâmetros podem assumir novos valores
-          durante a otimização.
+%     \item Os demais parâmetros podem assumir novos valores
+%           durante a otimização.
 
-    \item Como a contribuição marginal de um parâmetro depende
-          dos demais, seu valor SHAP pode mudar mesmo quando
-          seu valor paramétrico permanece constante.
-  \end{itemize}
+%     \item Como a contribuição marginal de um parâmetro depende
+%           dos demais, seu valor SHAP pode mudar mesmo quando
+%           seu valor paramétrico permanece constante.
+%   \end{itemize}
 
-  \begin{block}{Objetivo da análise}
-    Investigar se os demais parâmetros conseguem compensar
-    o efeito de um parâmetro fixado longe do valor verdadeiro,
-    preservando a qualidade do ajuste às observações.
-  \end{block}
+%   \begin{block}{Objetivo da análise}
+%     Investigar se os demais parâmetros conseguem compensar
+%     o efeito de um parâmetro fixado longe do valor verdadeiro,
+%     preservando a qualidade do ajuste às observações.
+%   \end{block}
 
-\end{frame}
+% \end{frame}
 
-\begin{frame}{Como interpretar o SHAP neste teste?}
+% \begin{frame}{Como interpretar o SHAP neste teste?}
 
-  Usamos a mesma referência antes e depois da recalibração:
-  oito vetores próximos dos parâmetros verdadeiros. O SHAP
-  compara custos de vetores híbridos que combinam valores
-  da estimativa com valores dessa referência.
+%   \small
+%   Para explicar o custo \(J(\theta)\) com SHAP\slidecite{lundberg2017shap}, usamos os mesmos
+%   \textbf{oito vetores de referência} antes e depois da recalibração.
 
-  \[
-    J(\theta)=
-    \underbrace{\mathbb{E}_{\mathrm{ref}}[J]}_{\text{custo médio da referência}}
-    + \sum_{j=1}^{6}\phi_j.
-  \]
+%   \begin{block}{Exemplo de uma combinação}
+%     No subconjunto \(S=\{h\}\), mantemos \(h\) do vetor explicado
+%     e usamos os outros cinco valores de cada vetor de referência.
+%     A média dos oito custos é \(v(\{h\})\). Se mantivermos também
+%     \(e\) do vetor explicado, obtemos \(v(\{h,e\})\).
+%   \end{block}
 
-  \begin{itemize}
-    \item \(\phi_j>0\) contribui para elevar o custo em relação
-          à referência. \(\phi_j<0\) contribui para reduzi-lo.
-    \item O parâmetro fixado mantém o mesmo valor nos vetores
-          antes e depois, mas sua contribuição pode mudar
-          quando os demais parâmetros mudam.
-  \end{itemize}
+%   Os seis parâmetros dão \(2^6=64\) subconjuntos.
+%   Para obter \(\phi_e\), calculamos a média ponderada das mudanças
+%   \(v(S\cup\{e\})-v(S)\) em todos os subconjuntos que ainda não
+%   incluem \(e\). Repetimos para os demais parâmetros.
 
-\end{frame}
+%   \[
+%     J(\theta)=\underbrace{v(\varnothing)}_{\text{custo médio da referência}}
+%     +\sum_{j=1}^{6}\phi_j.
+%   \]
+
+% \end{frame}
 
 \begin{frame}{SHAP antes e depois da recalibração}
 
@@ -743,8 +768,9 @@
                    keepaspectratio]{imgs/shap_recalibracao_identificabilidade.png}
 
   \smallskip
-  \small \(h\) ainda contribui para elevar \(J\) após a recalibração.
-  Para \(e\), a contribuição muda de sinal.
+  \small À direita, \(\phi_j\) eleva \(J\) em relação à referência.
+  À esquerda, reduz. No painel de \(h\) fixado, a barra de \(h\)
+  diminui e segue positiva, enquanto a de \(e\) fica mais negativa.
 
 \end{frame}
 
@@ -804,9 +830,10 @@
   \small
   \begin{itemize}
     \item \textbf{Ajuste e previsão.} O PSO1 obteve o menor
-          custo mediano, o menor NRMSE médio de ajuste e o
-          menor NRMSE mediano na extrapolação até \(t=60\)
-          nos três níveis de ruído.
+          custo mediano e o menor NRMSE médio de ajuste nos
+          três níveis de ruído. Com apenas sete instantes sem
+          ruído, o erro mediano no tempo do pico foi de
+          \( 0{,}18 \) unidades de tempo.
     \item \textbf{Recuperação.} Mesmo no PSO1, apenas 44 de
           210 execuções recuperaram os seis parâmetros com
           erro de até \(10\%\). Em todos os métodos, \(r\) foi
